@@ -1,0 +1,13 @@
+# Glosario
+
+| Término | Uso correcto | Evitar |
+| --- | --- | --- |
+| EVA | El harness/mod propio de Claude Code. Siempre en mayúsculas. | Eva, eva (salvo en nombres técnicos: `eva`) |
+| perfil | Conjunto de plugins, MCP y hooks que se activa en un proyecto. | preset, pack |
+| mod | Plugin con hooks module (`register.tsx`) que cambia la interfaz o el comportamiento de Claude. | extensión, addon |
+| compactar | Resumir la conversación al llegar al límite de contexto del proyecto. | comprimir, limpiar |
+| orquestador | La conversación principal (Opus): decide, escribe specs, delega y revisa. | manager, coordinador |
+| punto de guardado | `.eva/checkpoint.json`, lo que EVA guarda sola en cada turno. | snapshot, backup |
+| medidores | Contexto, 5 h, semana y caché, en la franja y la status line. | métricas, stats |
+| límite de contexto | Tokens a los que se compacta (`autoCompactWindow`): mínimo 200k, default 350k, lo elige cada proyecto. | umbral, tope |
+| stack declarado | Stack que el usuario eligió al arrancar con `project_start`, guardado en `eva.json`; se suma al detectado. | stack elegido, stack manual |

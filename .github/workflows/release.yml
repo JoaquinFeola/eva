@@ -1,0 +1,64 @@
+name: Release
+
+# On every push to main: if the version in plugin.json has no tag yet,
+# create the tag and a GitHub Release with the notes from
+# changelog/<version>.md. Pushes without a version bump do nothing.
+# Pull requests only validate the changelog.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  changelog:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate changelog
+        id: changelog
+        run: node .github/scripts/changelog.mjs release
+
+      - name: Check if already released
+        if: github.event_name != 'pull_request'
+        id: exists
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.changelog.outputs.tag }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            echo "released=true" >> "$GITHUB_OUTPUT"
+            echo "$TAG already released, nothing to do."
+          else
+            echo "released=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Create release
+        if: github.event_name != 'pull_request' && steps.exists.outputs.released == 'false'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.changelog.outputs.tag }}
+          TITLE: ${{ steps.changelog.outputs.title }}
+          NOTES: ${{ steps.changelog.outputs.notes }}
+          PRERELEASE: ${{ steps.changelog.outputs.prerelease }}
+        run: |
+          flags=()
+          if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); else flags+=(--latest); fi
+          gh release create "$TAG" \
+            --target "$GITHUB_SHA" \
+            --title "$TITLE" \
+            --notes-file "$NOTES" \
+            "${flags[@]}"

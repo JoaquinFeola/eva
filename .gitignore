@@ -1,0 +1,4 @@
+.claude/settings.local.json
+.eva/checkpoint.json
+node_modules/
+release-notes.md

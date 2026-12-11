@@ -1,0 +1,1 @@
+{ "name": "acme/lib", "type": "library", "require": { "php": "^8.2", "monolog/monolog": "^3.8" } }

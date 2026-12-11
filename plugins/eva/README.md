@@ -1,0 +1,16 @@
+# EVA
+
+A Claude Code mod for building products while spending less of your usage limit.
+
+- **Orchestrator**: the main conversation (use Opus) plans, writes specs and reviews. It delegates to `eva:reader` (Haiku, reading) and `eva:implementer` (Sonnet, implementation).
+- **State that is never lost**: `.eva/checkpoint.json` is saved on every message and turn; on compaction the summary goes to `.eva/state.md`. After a `/clear`, a shutdown or a power cut, the next conversation knows where it left off.
+- **Context limit per project**: minimum 200k, default 350k. EVA asks when a project starts and saves it to `.claude/settings.json`. Change it with `/eva limit 300k`.
+- **Declared project (1.1)**: EVA detects the stack, asks scale, limit and plugins in one go, saves `eva.json` and installs the chosen plugins for this project only (`mcp__eva__project_setup`). Outside a project (no `.eva/`, `.git` or stack file) it writes nothing. `/eva` shows scale, stack and suggested plugins.
+- **New projects and services (1.2)**: in an empty folder EVA offers to start a project (`mcp__eva__project_start`: `eva.json`, `.eva/` memory, vision spec). It also detects services by dependency (Neon, Sentry, Auth0, Redis, PostHog...) and can add loose MCP servers (`dart` for Flutter) to `.mcp.json`.
+- **Quality on demand and cleanup (1.3)**: the skills `eva:product`, `eva:design` and `eva:copy` load only when needed, and `/eva clean` removes plugin installs of project folders that no longer exist.
+- **Image bridges (1.4)**: `mcp__eva__generate_image` hands raster art to Cloudflare Workers AI (FLUX.1 schnell, free daily allowance, and each result reports the neurons used and how much of the 10,000 free neurons EVA has used today; `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`, or just `npx wrangler login --scopes account:read user:read ai:write` once; JPEG output so use a `.jpg` path), Codex (logged in with `codex login`) or Gemini (`GEMINI_API_KEY` in your environment), whichever is available; order it with `bridges.images` in `eva.json`.
+- **Meters**: context, 5-hour window, week and cache, in the status line and above the prompt. When the cache expires, it tells you `/clear` is safe.
+- **Theme**: a dark console look in the desktop app.
+- `/eva`: usage details and project memory.
+
+Project memory lives in `.eva/`: `state.md`, `decisions.md`, `glossary.md`, `specs/`.

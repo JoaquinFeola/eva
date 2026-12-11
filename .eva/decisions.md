@@ -1,0 +1,42 @@
+# Decisiones
+
+Formato: fecha · decisión · quién (usuario / Claude / acordado) · por qué
+
+- 2026-12-10 · Plugins apagados en global; cada proyecto activa los suyos · usuario · no gastar tokens en lo que no se usa
+- 2026-12-10 · Conectores de claude.ai desactivados en global (`disableClaudeAiConnectors`) · usuario · sus instrucciones pesan en cada sesión
+- 2026-12-10 · Hooks de Roblox movidos al proyecto roblox · usuario · corrían en todos los proyectos
+- 2026-12-10 · Compactar a 200k (`autoCompactWindow`) · usuario · uso razonable de contexto
+- 2026-12-10 · Sin traductor al inglés en el medio · Claude · llamada extra, demora y pérdida de matices a cambio de pocos tokens
+- 2026-12-10 · Respuestas breves + reglas anti AI slop en el system prompt vía mod EVA · acordado · la salida es lo más caro y se relee cada turno
+- 2026-12-10 · Memoria del proyecto en `.eva/` (state, decisions, glossary) · acordado · sobrevive a la compactación y es versionable
+- 2026-12-10 · El theme queda para el final · usuario · no es lo principal
+- 2026-12-11 · El orquestador es la conversación principal en Opus: entiende, decide, escribe specs y revisa; delega en `eva:implementer` (Sonnet) y `eva:reader` (Haiku) · usuario · el modelo caro piensa y el barato ejecuta
+- 2026-12-11 · Se descarta `opusplan` como base · Claude · el usuario quiere Opus como orquestador y el bug de opusplan con subagentes deja de importar si cada subagente fija su modelo
+- 2026-12-11 · Punto de guardado automático en `.eva/checkpoint.json` (gitignoreado) en cada mensaje, fin de turno, compactación y cierre · usuario · que `/clear` o un apagón no pierdan el estado
+- 2026-12-11 · La memoria se inyecta una vez por conversación (`prompt.context`) y las reglas fijas en el system prompt · Claude · cambiar el system prompt en cada turno rompería la caché
+- 2026-12-11 · Medidores de contexto, 5 h, semana y caché en status line y franja; aviso al vencer la caché · usuario · saber cuándo conviene `/clear`
+- 2026-12-11 · Se mantiene `.eva/` para la memoria (no `docs/`) y las specs van en `.eva/specs/` · acordado · ya estaba decidido y el mod lee una sola carpeta
+- 2026-12-11 · `eva.json`, detección de stack e instalación asistida quedan para v1.1 · Claude · primero estabilizar y usar en un proyecto real
+- 2026-12-11 · Theme oscuro tipo consola (grafito, acento cian, grilla) · usuario · diseño tecnológico
+- 2026-12-11 · Límite de contexto (`autoCompactWindow`) por proyecto: mínimo 200k, default 350k. Al arrancar un proyecto con `.eva/` sin límite elegido, Claude pregunta y lo guarda en `.claude/settings.json` (se sube a git); se cambia con `/eva limit 300k` · usuario · cada proyecto decide cuánto contexto paga por mensaje
+- 2026-12-11 · Default global `autoCompactWindow` 350000 (antes 200000) · usuario · el default pedido para proyectos que no eligieron
+- 2026-12-11 · El plugin va en inglés: reglas, prompts de subagentes, textos, comandos (`/eva limit 300k`), herramienta (`mcp__eva__context_limit`) y secciones de state.md (Doing / Next steps / Blockers). Claude le responde a cada persona en su idioma · usuario · plugin publicable y reglas más baratas en tokens
+- 2026-12-11 · EVA ubica la raíz del proyecto una vez por carga (la primera carpeta hacia arriba con `.eva/`, si no la raíz de git, si no la carpeta de la sesión) y usa rutas absolutas · Claude · si la sesión cambiaba de carpeta, el checkpoint se escribía en otro lado (pasó en `plugins/eva`)
+- 2026-12-11 · `eva.json` guarda solo escala y stack; plugins en `.claude/settings.json` (`enabledPlugins`) y MCPs en `.mcp.json`, nativos · Claude · responde la pregunta abierta del PDF sin duplicar lo que Claude Code ya lee
+- 2026-12-11 · Estado local de instalación en `.eva/local.json` (gitignoreado): instalados y rechazados, para no volver a preguntar · Claude · separa lo del proyecto de lo de esta máquina
+- 2026-12-11 · Una sola pregunta de setup por proyecto (escala, límite, plugins) y la herramienta `mcp__eva__project_setup` instala con `--scope project`; reemplaza a `context_limit` · Claude · menos interrupciones y nada global
+- 2026-12-11 · En una carpeta que no es proyecto (sin `.eva/`, `.git` ni marcadores de stack) EVA no escribe nada · Claude · "Claude queda vacío en cualquier carpeta"
+- 2026-12-11 · Primera implementación delegada a `eva:implementer` (Sonnet) con spec escrita por el orquestador · acordado · probar el flujo orquestador → implementador
+- 2026-12-11 · Monorepos: se leen solo los `workspaces` de package.json, un nivel y hasta 20 miembros (sin pnpm-workspace.yaml) · Claude · cubre el caso común sin recorrer el disco
+- 2026-12-11 · v1.2: "MCPs sueltos" solo para stacks sin plugin (Dart para Flutter); los servicios (Neon, Sentry, Auth0, etc.) se cubren con plugins oficiales detectados por dependencias · Claude · casi todo MCP útil ya existe como plugin en el marketplace oficial
+- 2026-12-11 · Proyecto nuevo: aviso corto en carpetas que no son proyecto + herramienta `project_start` (visión, stack declarado, escala, límite); no escribe nada hasta que el usuario lo pide · Claude · cumple "Claude queda vacío en cualquier carpeta"
+- 2026-12-11 · Un repo con solo `.git` y nada visible no es proyecto: recibe el aviso de proyecto nuevo · Claude · `git init` es el primer paso de un proyecto nuevo, no uno existente
+- 2026-12-11 · Limpieza de plugins: EVA solo quita registros de proyectos borrados con `claude plugin uninstall`; los archivos de la caché los borra Claude Code (`.orphaned_at`) · Claude · no tocar el formato interno de la caché
+- 2026-12-11 · Reglas de calidad en skills a demanda (`eva:product`, `eva:design`, `eva:copy`); en cada mensaje solo una línea que dice cuándo cargarlas · Claude · las reglas cuestan contexto en cada mensaje
+- 2026-12-11 · Puente de imágenes con Codex y Gemini a la vez, orden configurable en `eva.json`; Gemini por REST sin CLI · usuario (los dos) / Claude (REST) · Gemini CLI no genera imágenes y no está instalado
+- 2026-12-11 · Ni Codex ni Gemini por ahora: ninguno genera imágenes gratis por API/CLI; el adaptador Gemini queda actualizado (Nano Banana 3, Interactions API) · usuario · costo
+- 2026-12-11 · Cloudflare Workers AI como proveedor de imágenes, primero en el orden por defecto · usuario · es la única opción gratis diaria verificada
+- 2026-12-11 · Cloudflare sin copiar tokens: login con Wrangler en el navegador, solo scopes account:read user:read ai:write · usuario · no quería pegar credenciales
+- 2026-12-11 · Regla de EVA: el último mensaje de un turno tiene como mucho 4 líneas · usuario · los cierres eran largos
+- 2026-12-11 · Cada imagen de Cloudflare informa su consumo y el acumulado del día sobre el plan gratis · usuario · controlar el gasto
+- 2026-12-11 · Releases automáticas: un archivo `changelog/<version>.md` por versión con frontmatter; en cada push a main se crea `v<version>` si no existe; solo la versión actual, el historial queda en la carpeta · Claude · la landing de docs leerá la misma carpeta

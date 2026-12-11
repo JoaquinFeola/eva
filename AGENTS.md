@@ -1,0 +1,27 @@
+# AGENTS.md
+
+EVA is a Claude Code mod (plugin with a hooks module). This repo is also the local marketplace `eva` it installs from (`eva@eva`, user scope).
+
+## Layout
+- `.claude-plugin/marketplace.json`: local marketplace, points to `plugins/eva`.
+- `plugins/eva/hooks/register.tsx`: the mod. Hooks, tools (`mcp__eva__*`), `/eva`, meters, checkpoint.
+- `plugins/eva/hooks/stack.ts`: stack detection and stack → plugins catalog. Pure, no engine calls.
+- `plugins/eva/hooks/look.ts`: dark theme. `make-colors.js` is generated: never edit it.
+- `plugins/eva/hooks/register.test.ts`: tests (`claude-code/testing`).
+- `plugins/eva/types/index.d.ts`: engine types.
+- `changelog/<version>.md`: release notes, one file per version (frontmatter `version`, `date`, `title`). Source for GitHub Releases and the future docs landing.
+- `.github/workflows/release.yml` + `.github/scripts/changelog.mjs`: on push to main, releases the plugin.json version if its tag doesn't exist; PRs only validate.
+- `.eva/`: project memory (state, decisions, glossary, specs). `checkpoint.json` is written by EVA, don't edit.
+
+## Commands
+- Tests: `claude plugin test plugins/eva` (must pass with no failures).
+- Bump `version` in `plugins/eva/.claude-plugin/plugin.json` on each release and add `changelog/<version>.md` (CI fails without it).
+- Check the changelog: `node .github/scripts/changelog.mjs`.
+
+## Conventions
+- Everything user-facing in the plugin is in English. `.eva/` docs are in Spanish.
+- Use the terms in `.eva/glossary.md` exactly.
+- Large changes get a spec in `.eva/specs/<name>.md` first.
+- Context limit: minimum 200k, default 350k. Never write below 200k.
+- Outside a project (no `.eva/`, `.git` or stack file) EVA writes nothing.
+- Keep it light: no dependencies, no abstractions without a second use.

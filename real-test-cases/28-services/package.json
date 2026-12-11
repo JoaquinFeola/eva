@@ -1,0 +1,2 @@
+{ "name": "services-app", "private": true,
+  "dependencies": { "@neondatabase/serverless": "^0.10.0", "@sentry/node": "^8.0.0", "resend": "^4.0.0", "@auth0/auth0-spa-js": "^2.1.0", "posthog-js": "^1.200.0" } }

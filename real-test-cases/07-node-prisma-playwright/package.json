@@ -1,0 +1,4 @@
+{ "name": "api", "private": true,
+  "scripts": { "dev": "tsx src/server.ts", "test:e2e": "playwright test" },
+  "dependencies": { "@prisma/client": "^6.1.0", "hono": "^4.6.0" },
+  "devDependencies": { "prisma": "^6.1.0", "@playwright/test": "^1.49.0", "typescript": "^5.7.0", "tsx": "^4.19.0" } }

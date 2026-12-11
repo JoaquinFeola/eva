@@ -1,0 +1,1 @@
+{ "name": "mono", "private": true, "workspaces": ["web"], "devDependencies": { "typescript": "^5.7.0" } }

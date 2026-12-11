@@ -1,0 +1,5 @@
+{
+  "name": "eva",
+  "owner": { "name": "Joaquin" },
+  "plugins": [{ "name": "eva", "source": "./plugins/eva", "description": "Harness liviano: memoria de proyecto, glosario, decisiones y reglas de calidad" }]
+}
