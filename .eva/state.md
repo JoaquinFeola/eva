@@ -1,4 +1,4 @@
-# Estado · 2026-12-11
+# Estado · 2026-12-12
 
 ## Haciendo
 EVA 1.0 estable escrita y testeada (spec: `.eva/specs/eva-1.0.md`). Probada en vivo desde dev-mods: memoria inyectada, subagentes registrados, franja, theme y checkpoint funcionan.
@@ -12,7 +12,8 @@ EVA 1.0 estable escrita y testeada (spec: `.eva/specs/eva-1.0.md`). Probada en v
 - (2026-12-11) v1.2 hecha (spec `.eva/specs/eva-1.2.md`, delegada y revisada): aviso de proyecto nuevo, `project_start`, stack declarado, servicios por dependencias, Dart MCP en `.mcp.json`. 29 tests, verify ok, probada en vivo con `claude -p`. Un repo vacío (solo `.git`) ya no cuenta como proyecto: recibe el aviso de proyecto nuevo y no se escribe nada.
 - (2026-12-11) v1.3 hecha (spec `.eva/specs/eva-1.3.md`, delegada y revisada): skills `eva:product`, `eva:design`, `eva:copy` a demanda + una línea en las reglas; `/eva clean` quita plugins de proyectos borrados (Claude Code borra la caché sola). 34 tests, probada en vivo.
 - (2026-12-11) v1.4 hecha (spec `.eva/specs/eva-1.4.md`, delegada y revisada): `generate_image` con adaptadores Codex (CLI) y Gemini (REST con curl, clave por stdin), orden en `eva.json` `bridges.images`, fallback, línea en `/eva`. 43 tests. En vivo solo se probó sin credenciales (devuelve qué falta). 1.4.1: Gemini pasó a la Interactions API con `gemini-nano-banana-3` (el 2.5 se apaga el 2027-03-15); endpoint verificado con clave falsa. El usuario decidió no usar Codex ni Gemini por ahora (ninguno es gratis para imágenes). 1.5.0: proveedor `cloudflare` (Workers AI, FLUX.1 schnell, 10.000 neuronas/día gratis), primero en el orden; credenciales en `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`; devuelve JPEG. 49 tests; endpoint verificado con token falso. 1.5.1: también funciona con `npx wrangler login --scopes account:read user:read ai:write` (token vía `wrangler auth token --json`, Account ID vía API). 58 tests. Probado en vivo el 2026-12-11: login con Wrangler + `generate_image` con Cloudflare generó una imagen real (1024×1024, JPEG). 1.5.2: regla de cierres de 4 líneas. 1.5.4: cada imagen de Cloudflare informa neuronas usadas (header `cf-ai-neurons`, medido 172.8 por imagen 1024×1024) y el total del día sobre 10.000.
-- (2026-12-11) Workflow de releases: `.github/workflows/release.yml` + `changelog/` (1.0.0 a 1.5.4). Falta: `git init`, subir a GitHub y ver el primer release.
+- (2026-12-11) Workflow de releases: `.github/workflows/release.yml` + `changelog/` (1.0.0 a 1.5.4).
+- (2026-12-12) Repo en GitHub (`JoaquinFeola/eva`), release v1.5.4 creado por el workflow. v1.6.0 publicada: pregunta por pedido con qué generar la imagen (ver `changelog/1.6.0.md`). Falta: ver la pregunta con botones en la app. Video: sin proveedor.
 - Siguiente: usar EVA en un proyecto real antes de más versiones (roadmap del PDF completo). Después: adaptador para usar EVA desde Codex.
 
 ## Bloqueos

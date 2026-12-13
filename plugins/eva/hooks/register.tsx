@@ -838,9 +838,6 @@ async function cloudflareUsage($: Dollar, accountId: string, model: string, head
 }
 
 async function cloudflareGenerate($: Dollar, req: ImageRequest, known?: CloudflareCredentials): Promise<string | undefined> {
-  if (!/\.jpe?g$/i.test(req.out)) {
-    return 'Cloudflare FLUX returns JPEG: use a .jpg path.'
-  }
   const credentials = known ?? (await cloudflareCredentials($))
   if ('fix' in credentials) {
     return credentials.fix
@@ -880,13 +877,13 @@ async function imageRules($: Dollar): Promise<ImageProvider[]> {
 
 type ImageInput = { prompt?: unknown; out?: unknown; provider?: unknown; overwrite?: unknown }
 
-// Generates an image with the first available provider (or the one asked for) and saves it in the project.
+// Generates an image with the provider the user picked and saves it; without one, returns the question to ask.
+// Works outside projects too: the image is the only file it writes.
 async function generateImage($: Dollar, input: ImageInput): Promise<{ text: string } | { deny: string }> {
   const prompt = typeof input.prompt === 'string' ? input.prompt.trim() : ''
-  const out = typeof input.out === 'string' ? input.out.trim().replace(/\\/g, '/') : ''
-  if (!(await isProject($))) {
-    return { deny: 'This folder is not a project.' }
-  }
+  const asked = typeof input.out === 'string' ? input.out.trim().replace(/\\/g, '/') : ''
+  // Cloudflare FLUX only returns JPEG.
+  const out = input.provider === 'cloudflare' ? asked.replace(/\.(png|webp)$/i, '.jpg') : asked
   if (prompt === '' || prompt.length > PROMPT_MAX_CHARS) {
     return { deny: `The prompt must be 1 to ${PROMPT_MAX_CHARS} characters.` }
   }
@@ -901,30 +898,47 @@ async function generateImage($: Dollar, input: ImageInput): Promise<{ text: stri
     return { deny: `${out} already exists: pick another name or pass overwrite.` }
   }
 
-  const order = input.provider === undefined ? await imageRules($) : [input.provider as ImageProvider]
-  if (order.length === 0) {
-    return { text: 'No image providers are enabled: see bridges.images in eva.json.' }
+  if (input.provider === undefined) {
+    return { text: await imageChoices($) }
+  }
+  const id = input.provider as ImageProvider
+  const state = await imageAvailable($, id)
+  if (!state.ok) {
+    return { text: `No image was generated. ${id} is not available. ${state.fix} ${ASK_AGAIN}` }
   }
   const request: ImageRequest = { prompt, out, root: await projectRoot($) }
-  const notes: string[] = []
-  for (const id of order) {
-    const state = await imageAvailable($, id)
-    if (!state.ok) {
-      notes.push(`${id} is not available. ${state.fix}`)
-      continue
-    }
-    const reason = await imageGenerate($, id, request, state)
-    if (reason === undefined) {
-      const tried = notes.filter(note => note.includes('failed'))
-      const account = state.credentials?.account
-      const used = account === undefined ? '' : ` Used the Cloudflare account "${account}" (you have several).`
-
-      return { text: [...tried, `Saved ${out} with ${id}.${used} Open it and check it against the request before using it.`, ...(request.usage === undefined ? [] : [request.usage, 'Tell the user this usage line.'])].join('\n') }
-    }
-    notes.push(`${id} failed: ${reason}${order.indexOf(id) < order.length - 1 ? ' Trying the next one.' : ''}`)
+  const reason = await imageGenerate($, id, request, state)
+  if (reason !== undefined) {
+    return { text: `No image was generated. ${id} failed: ${reason}\n${ASK_AGAIN}` }
   }
+  const account = state.credentials?.account
+  const used = account === undefined ? '' : ` Used the Cloudflare account "${account}" (you have several).`
+  const renamed = out === asked ? '' : ` Cloudflare returns JPEG, so it is not ${asked}.`
 
-  return { text: ['No image was generated.', ...notes].join('\n') }
+  return { text: [`Saved ${out} with ${id}.${renamed}${used} Open it and check it against the request before using it.`, ...(request.usage === undefined ? [] : [request.usage, 'Tell the user this usage line.'])].join('\n') }
+}
+
+const ASK_AGAIN = 'Tell the user why and ask which one to use instead; do not switch on your own or run an image CLI yourself.'
+const IMAGE_LABELS: Record<ImageProvider, string> = {
+  cloudflare: 'Cloudflare (FLUX.1 schnell, free daily allowance)',
+  codex: 'Codex (your ChatGPT plan)',
+  gemini: 'Gemini (your API key, paid)',
+}
+
+// Nothing is generated without a choice: what is ready, what is missing, and how to ask.
+async function imageChoices($: Dollar): Promise<string> {
+  const states = await Promise.all((await imageRules($)).map(async id => ({ id, state: await imageAvailable($, id) })))
+  const options = states.filter(one => one.state.ok).map(one => `- ${IMAGE_LABELS[one.id]}: provider "${one.id}"`)
+  const missing = states.flatMap(({ id, state }) => (state.ok ? [] : [`- ${id}: ${state.fix}`]))
+
+  return [
+    'No image yet: the user picks who makes it. Make one AskUserQuestion call with these options, in this order:',
+    ...options,
+    '- Claude: you draw it yourself as SVG or code (flat art, icons, simple animation; no photos). Do not call this tool for it.',
+    ...(options.length === 0 ? ['No provider is ready, so tell the user that and ask whether Claude draws it or they set one up.'] : []),
+    ...(missing.length === 0 ? [] : ['Not ready (mention only if useful):', ...missing]),
+    'Then call this tool again with the chosen provider.',
+  ].join('\n')
 }
 
 async function imageWhy(id: ImageProvider, fix: string): Promise<string> {
@@ -1219,13 +1233,13 @@ export const register: Register = on => {
     })
     await $.tool.register({
       name: IMAGE_TOOL,
-      description: 'Generate an image, sprite or illustration with Cloudflare (free), Codex or Gemini and save it in the project. Use it instead of drawing raster art by hand; plain SVG icons and diagrams are still yours.',
+      description: 'Generate an image, sprite or illustration with Cloudflare (free), Codex or Gemini and save it in the current folder. The user picks who makes it on every request: call it without provider to get the options, ask, then call it again with the choice. Skip the question only if the user named the provider in this request; a choice covers all the images of that request, not later ones. Always go through this tool, never run codex or another image CLI yourself. For video there is no provider: say so and offer a code animation.',
       inputSchema: {
         type: 'object',
         properties: {
           prompt: { type: 'string', maxLength: PROMPT_MAX_CHARS, description: 'What the image shows' },
-          out: { type: 'string', description: 'Relative path inside the project, ending in .png, .jpg, .jpeg or .webp' },
-          provider: { type: 'string', enum: [...IMAGE_PROVIDERS], description: 'Force one provider; default is the first available' },
+          out: { type: 'string', description: 'Relative path inside the folder, ending in .png, .jpg, .jpeg or .webp (Cloudflare always saves .jpg)' },
+          provider: { type: 'string', enum: [...IMAGE_PROVIDERS], description: 'The one the user picked for this request. Leave it out to get the options to ask about' },
           overwrite: { type: 'boolean', description: 'Replace the file if it exists' },
         },
         required: ['prompt', 'out'],

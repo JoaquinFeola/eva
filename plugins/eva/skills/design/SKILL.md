@@ -15,7 +15,7 @@ Start from a reference the user gave (a screenshot, a site, a brand) or from an 
 
 If the project has the `frontend-design` plugin installed, use it for the build.
 
-For raster images, sprites or illustrations, use the `mcp__eva__generate_image` tool; review the result like your own work.
+For raster images, sprites or illustrations, use the `mcp__eva__generate_image` tool, which asks the user who makes it; review the result like your own work.
 
 ## Do not, unless the user asks
 - Purple or blue-to-purple gradients.

@@ -47,3 +47,5 @@ Tercer proveedor `cloudflare` (Workers AI, FLUX.1 schnell, cuota diaria gratis),
 1.5.1: cloudflare también funciona con `npx wrangler login` (sin token a mano): el token sale de `wrangler auth token --json`, el account id de la API de cuentas, todo en memoria y por stdin de curl.
 
 1.5.3: tras cada imagen de cloudflare el resultado informa las neuronas usadas (header `cf-ai-neurons`, o estimado 57.6 con `~` para flux-1-schnell) y cuánto de las 10.000 gratis del día UTC usó EVA (contador en `$.store`, por cuenta; no cuenta otro uso de Workers AI).
+
+1.6.0: `generate_image` sin `provider` no genera: devuelve los proveedores listos + Claude (SVG o código) para preguntarle al usuario en cada pedido. Sin fallback automático; si el elegido falla, se vuelve a preguntar. `bridges.images` define cuáles se ofrecen y en qué orden. Funciona fuera de un proyecto. Cloudflare guarda siempre `.jpg`.

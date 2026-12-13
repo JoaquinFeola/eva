@@ -629,8 +629,8 @@ test('/eva clean survives invalid JSON', async ($, on) => {
 const KEY = 'AIza-secret-key-123'
 
 // Env for generate_image: a project with a package.json, scripted process.run, env and platform.
-const imageEnv = (on: On, opts: { eva?: unknown; key?: string; codex?: 'ok' | 'out' | 'missing'; codexSaves?: boolean; gemini?: string; cf?: { id?: string; token?: string; body?: string }; wrangler?: { stdout: string; exitCode?: number }; accounts?: string; platform?: string; existing?: string[] }) => {
-  const files: Record<string, string> = { 'package.json': '{}' }
+const imageEnv = (on: On, opts: { eva?: unknown; key?: string; codex?: 'ok' | 'out' | 'missing'; codexSaves?: boolean; project?: boolean; gemini?: string; cf?: { id?: string; token?: string; body?: string }; wrangler?: { stdout: string; exitCode?: number }; accounts?: string; platform?: string; existing?: string[] }) => {
+  const files: Record<string, string> = opts.project === false ? {} : { 'package.json': '{}' }
   if (opts.eva !== undefined) {
     files['eva.json'] = JSON.stringify(opts.eva)
   }
@@ -714,7 +714,7 @@ test('generate_image reports every fix when no provider is available', async ($,
   expect(result).toContain('Run `codex login` in a terminal.')
   expect(result).toContain('Set GEMINI_API_KEY in your environment')
   expect(result).toContain('npx wrangler login --scopes account:read user:read ai:write')
-  expect(runs.map(one => one.argv[1])).toEqual(['/d', 'login'])
+  expect(runs.map(one => one.argv[1]).sort()).toEqual(['/d', 'login'])
 })
 
 test('generate_image says to install Codex when the command is missing', async ($, on) => {
@@ -726,10 +726,10 @@ test('generate_image says to install Codex when the command is missing', async (
   expect(result).not.toContain('GEMINI')
 })
 
-test('generate_image uses Codex first and verifies the file exists', async ($, on) => {
+test('generate_image with Codex verifies the file exists', async ($, on) => {
   const { runs } = imageEnv(on, { codex: 'ok', codexSaves: true, key: KEY })
 
-  const { result } = (await $.tool.run(IMAGE as never)) as { result?: string }
+  const { result } = (await $.tool.run({ ...IMAGE, provider: 'codex' } as never)) as { result?: string }
 
   expect(result).toContain('Saved art/a.png with codex.')
   const exec = runs.find(one => one.argv[1] === 'exec')?.argv ?? []
@@ -738,26 +738,43 @@ test('generate_image uses Codex first and verifies the file exists', async ($, o
   expect(runs.some(one => one.argv[0] === 'curl.exe')).toBe(false)
 })
 
-test('generate_image falls back to Gemini when Codex saves nothing', async ($, on) => {
+test('a failed provider is reported and nothing else is tried', async ($, on) => {
   const { runs, writes } = imageEnv(on, { codex: 'ok', codexSaves: false, key: KEY, gemini: GEMINI_IMAGE })
 
-  const { result } = (await $.tool.run(IMAGE as never)) as { result?: string }
+  const { result } = (await $.tool.run({ ...IMAGE, provider: 'codex' } as never)) as { result?: string }
 
   expect(result).toContain('codex failed: line2\nline3\nline4')
-  expect(result).toContain('Saved art/a.png with gemini.')
-  expect(writes).toEqual([{ path: 'art/a.png', base64: 'aGVsbG8=' }])
-  expect(runs.at(-1)?.argv[0]).toBe('curl.exe')
+  expect(result).toContain('ask which one to use instead')
+  expect(writes).toEqual([])
+  expect(runs.some(one => one.argv[0] === 'curl.exe')).toBe(false)
 })
 
-test('generate_image honors bridges.images order and a fixed provider', async ($, on) => {
-  const { runs } = imageEnv(on, { eva: { bridges: { images: ['gemini', 'nope', 'codex'] } }, codex: 'ok', codexSaves: true, key: KEY, gemini: GEMINI_IMAGE })
+test('without a provider it generates nothing and lists the ready ones in bridges.images order, every time', async ($, on) => {
+  const { runs, writes } = imageEnv(on, { eva: { bridges: { images: ['gemini', 'nope', 'codex', 'cloudflare'] } }, codex: 'ok', codexSaves: true, key: KEY, gemini: GEMINI_IMAGE })
+  const ask = async () => ((await $.tool.run(IMAGE as never)) as { result?: string }).result ?? ''
 
-  const first = (await $.tool.run(IMAGE as never)) as { result?: string }
-  expect(first.result).toContain('with gemini')
+  const first = await ask()
+  expect(first).toContain('AskUserQuestion')
+  expect(first.indexOf('provider "gemini"')).toBeGreaterThan(0)
+  expect(first.indexOf('provider "codex"')).toBeGreaterThan(first.indexOf('provider "gemini"'))
+  expect(first).toContain('- Claude: you draw it yourself')
+  expect(first).not.toContain('provider "cloudflare"')
+  expect(first).toContain('- cloudflare: Sign in once')
 
-  const forced = (await $.tool.run({ ...IMAGE, out: 'art/b.png', provider: 'codex' } as never)) as { result?: string }
-  expect(forced.result).toContain('codex')
-  expect(runs.filter(one => one.argv[0] === 'curl.exe')).toHaveLength(1)
+  await $.tool.run({ ...IMAGE, out: 'art/b.png', provider: 'gemini' } as never)
+  expect(writes).toHaveLength(1)
+  expect(await ask()).toBe(first)
+  expect(writes).toHaveLength(1)
+  expect(runs.some(one => one.argv[1] === 'exec')).toBe(false)
+})
+
+test('generate_image works outside a project and writes only the image', async ($, on) => {
+  const { writes } = imageEnv(on, { project: false, cf: { ...CF, body: CF_IMAGE } })
+
+  const { result } = (await $.tool.run(JPG as never)) as { result?: string }
+
+  expect(result).toContain('Saved art/a.jpg with cloudflare.')
+  expect(writes.map(one => one.path)).toEqual(['art/a.jpg'])
 })
 
 test('Gemini key goes only through stdin and never into argv or the result', async ($, on) => {
@@ -767,7 +784,7 @@ test('Gemini key goes only through stdin and never into argv or the result', asy
     gemini: JSON.stringify({ error: { message: `bad key ${KEY}` } }),
   })
 
-  const { result } = (await $.tool.run(IMAGE as never)) as { result?: string }
+  const { result } = (await $.tool.run({ ...IMAGE, provider: 'gemini' } as never)) as { result?: string }
 
   const call = runs.find(one => one.argv[0] === 'curl.exe')
   expect(call?.argv).toEqual(['curl.exe', '-sS', '-K', '-'])
@@ -785,7 +802,7 @@ test('Gemini key goes only through stdin and never into argv or the result', asy
 test('Gemini without an image reports the reason', async ($, on) => {
   imageEnv(on, { eva: { bridges: { images: ['gemini'] } }, key: KEY, gemini: '{"steps":[]}' })
 
-  const { result } = (await $.tool.run(IMAGE as never)) as { result?: string }
+  const { result } = (await $.tool.run({ ...IMAGE, provider: 'gemini' } as never)) as { result?: string }
 
   expect(result).toContain('No image in the response')
 })
@@ -811,14 +828,15 @@ test('parseGemini reads Interactions images and wrapped errors', () => {
 
 const CF = { id: 'a'.repeat(32), token: 'cf-secret-token-456' }
 const CF_IMAGE = JSON.stringify({ result: { image: 'anBlZw==' }, success: true, errors: [] })
-const JPG = { ...IMAGE, out: 'art/a.jpg' }
+const JPG = { ...IMAGE, out: 'art/a.jpg', provider: 'cloudflare' }
 
 test('the default image order puts cloudflare first', async ($, on) => {
-  imageEnv(on, { cf: { ...CF, body: CF_IMAGE }, codex: 'ok', codexSaves: true })
+  imageEnv(on, { cf: { ...CF, body: CF_IMAGE }, codex: 'ok' })
 
-  const { result } = (await $.tool.run(JPG as never)) as { result?: string }
+  const { result = '' } = (await $.tool.run(IMAGE as never)) as { result?: string }
 
-  expect(result).toContain('Saved art/a.jpg with cloudflare.')
+  expect(result.indexOf('provider "cloudflare"')).toBeGreaterThan(0)
+  expect(result.indexOf('provider "codex"')).toBeGreaterThan(result.indexOf('provider "cloudflare"'))
 })
 
 test('Cloudflare token goes only through stdin and the bytes are written', async ($, on) => {
@@ -837,14 +855,13 @@ test('Cloudflare token goes only through stdin and the bytes are written', async
   expect(JSON.stringify(written)).not.toContain(CF.token)
 })
 
-test('a .png path skips cloudflare with the JPEG reason and falls back', async ($, on) => {
-  const { runs } = imageEnv(on, { cf: { ...CF, body: CF_IMAGE }, codex: 'ok', codexSaves: true })
+test('Cloudflare saves a .png request as .jpg, says so, and does not overwrite', async ($, on) => {
+  const { writes } = imageEnv(on, { cf: { ...CF, body: CF_IMAGE }, existing: ['art/old.jpg'] })
+  const run = (out: string) => $.tool.run({ ...IMAGE, out, provider: 'cloudflare' } as never) as Promise<{ result?: string }>
 
-  const { result } = (await $.tool.run(IMAGE as never)) as { result?: string }
-
-  expect(result).toContain('cloudflare failed: Cloudflare FLUX returns JPEG: use a .jpg path. Trying the next one.')
-  expect(result).toContain('Saved art/a.png with codex.')
-  expect(runs.some(one => one.argv[0] === 'curl.exe')).toBe(false)
+  expect((await run('art/a.png')).result).toContain('Saved art/a.jpg with cloudflare. Cloudflare returns JPEG, so it is not art/a.png.')
+  expect(writes.map(one => one.path)).toEqual(['art/a.jpg'])
+  expect(await run('art/old.png')).toMatchObject({ deny: expect.stringContaining('art/old.jpg already exists') })
 })
 
 test('Cloudflare envelope errors surface without the token', async ($, on) => {

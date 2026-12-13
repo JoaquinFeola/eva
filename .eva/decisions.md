@@ -40,3 +40,5 @@ Formato: fecha · decisión · quién (usuario / Claude / acordado) · por qué
 - 2026-12-11 · Regla de EVA: el último mensaje de un turno tiene como mucho 4 líneas · usuario · los cierres eran largos
 - 2026-12-11 · Cada imagen de Cloudflare informa su consumo y el acumulado del día sobre el plan gratis · usuario · controlar el gasto
 - 2026-12-11 · Releases automáticas: un archivo `changelog/<version>.md` por versión con frontmatter; en cada push a main se crea `v<version>` si no existe; solo la versión actual, el historial queda en la carpeta · Claude · la landing de docs leerá la misma carpeta
+- 2026-12-12 · EVA pregunta en cada pedido con qué generar la imagen (proveedores listos o Claude), sin recordar la elección · usuario · quiere elegir cada vez, también que lo haga Claude
+- 2026-12-12 · Sin fallback automático entre proveedores y `generate_image` permitido fuera de un proyecto · Claude · cambiar solo contradice la elección, y el rechazo llevó a Claude a usar Codex por fuera de EVA
