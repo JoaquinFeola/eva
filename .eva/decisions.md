@@ -42,3 +42,6 @@ Formato: fecha · decisión · quién (usuario / Claude / acordado) · por qué
 - 2026-12-11 · Releases automáticas: un archivo `changelog/<version>.md` por versión con frontmatter; en cada push a main se crea `v<version>` si no existe; solo la versión actual, el historial queda en la carpeta · Claude · la landing de docs leerá la misma carpeta
 - 2026-12-12 · EVA pregunta en cada pedido con qué generar la imagen (proveedores listos o Claude), sin recordar la elección · usuario · quiere elegir cada vez, también que lo haga Claude
 - 2026-12-12 · Sin fallback automático entre proveedores y `generate_image` permitido fuera de un proyecto · Claude · cambiar solo contradice la elección, y el rechazo llevó a Claude a usar Codex por fuera de EVA
+- 2026-12-12 · Todo proyecto tiene un README completo y EVA lo mantiene al día con cada cambio · usuario · es lo que no se puede obviar para quien desarrolla
+- 2026-12-12 · Evals en `plugins/eva/evals`, sin Bash y a mano (no en CI) · Claude · en Windows no hay sandbox para la terminal y cada corrida gasta límite
+- 2026-12-12 · Comparaciones con y sin EVA guardadas por versión en `benchmarks/<version>.json` y resumidas en el changelog · usuario (guardarlas por versión) / Claude (formato) · mostrar la mejora de cada versión en la landing

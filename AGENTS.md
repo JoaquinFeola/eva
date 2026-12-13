@@ -8,6 +8,8 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 - `plugins/eva/hooks/stack.ts`: stack detection and stack → plugins catalog. Pure, no engine calls.
 - `plugins/eva/hooks/look.ts`: dark theme. `make-colors.js` is generated: never edit it.
 - `plugins/eva/hooks/register.test.ts`: tests (`claude-code/testing`).
+- `plugins/eva/evals/<case>/`: behavior evals (prompt, fixture, graders). `results/` is gitignored.
+- `benchmarks/`: `run.mjs` compares with and without EVA and writes `<version>.json`. Never edit the JSON by hand. The future landing reads it.
 - `plugins/eva/types/index.d.ts`: engine types.
 - `changelog/<version>.md`: release notes, one file per version (frontmatter `version`, `date`, `title`). Source for GitHub Releases and the future docs landing.
 - `.github/workflows/release.yml` + `.github/scripts/changelog.mjs`: on push to main, releases the plugin.json version if its tag doesn't exist; PRs only validate.
@@ -15,6 +17,8 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 
 ## Commands
 - Tests: `claude plugin test plugins/eva` (must pass with no failures).
+- Evals: `claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__generate_image Edit Write`. They use the usage limit: run them when the rules, skills or tool descriptions change, with `--case <name>` for one. No Bash in `allowed_tools`: Windows has no sandbox for it and the run is refused.
+- Benchmarks: `node benchmarks/run.mjs` before a release that changes rules, skills or tools; copy its table to the changelog.
 - Bump `version` in `plugins/eva/.claude-plugin/plugin.json` on each release and add `changelog/<version>.md` (CI fails without it).
 - Check the changelog: `node .github/scripts/changelog.mjs`.
 

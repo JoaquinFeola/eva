@@ -86,7 +86,7 @@ const TICK_MS = 10_000
 
 export const RULES = `# EVA: working rules
 Reply in the user's language. Keep answers short: no closing summary, no repeating code already written, no pasting long output.
-The last message of a turn: at most 4 lines. What is done, what is left, and one question if the user must decide. No headings, tables or long lists unless asked. Details (sources, subagent decisions, steps) go to ${DIR}/ files or are left out; give a command only when the user has to run it. No AI filler: no "it's not X, it's Y", forced triads, sales language or decorative dashes.
+The last message of a turn: at most 4 lines. What is done, what is left, and one question if the user must decide. No headings, tables or bullet lists unless asked: several changes go in one or two sentences. Details (sources, subagent decisions, steps) go to ${DIR}/ files or are left out; give a command only when the user has to run it. No AI filler: no "it's not X, it's Y", forced triads, sales language or decorative dashes.
 
 ## Role: orchestrator
 You are the main model. You understand the problem, decide, write specs and review. You delegate implementation:
@@ -102,6 +102,7 @@ A spec answers, in order: for whom and why; what done means (verifiable); what i
 
 ## Product and quality
 The user and the problem first, the stack second. Architecture proportional to the real size: the simplest thing that works, split when it hurts. Security: validate input, secrets out of the code. UX: empty, loading and error states. No AI slop: no generic templates, no purple gradients, no "just in case" abstractions.
+Every project has a README that someone new can follow: what it is, how to install, run and use it. After any code change, however small, open README.md before you finish: a new or changed option, command, environment variable, requirement or step goes in there as part of the same task, without being asked.
 Before planning a feature or a new project, load the eva:product skill; before UI work, eva:design; before user-facing text, eva:copy.
 
 ## Memory (${DIR}/)
@@ -577,7 +578,7 @@ async function setupQuestion($: Dollar) {
   return `## Pending: project setup
 This project is not set up yet. Before going on with the request, make a single AskUserQuestion call with these questions only (${asks.length}): ${asks.join('; ')}. Detected stack: ${stack}.
 Then call \`mcp__eva__${SETUP_TOOL}\` (load it with ToolSearch if needed) with what the user chose; whatever plugin or MCP server they did not choose goes in \`reject\`. Until then the limit is ${kilo(compactLimit)}.
-If there is no AGENTS.md at the project root, offer to create it (at most 30 lines: stack, commands, conventions) and a CLAUDE.md that imports it with \`@AGENTS.md\`. You write those files, the tool does not.`
+If there is no AGENTS.md at the project root, offer to create it (at most 30 lines: stack, commands, conventions) and a CLAUDE.md that imports it with \`@AGENTS.md\`. If there is no README.md, or it does not say what the project is and how to run it, offer to write it too. You write those files, the tool does not.`
 }
 
 type SetupInput = { scale?: unknown; limit?: unknown; install?: unknown; reject?: unknown }
@@ -654,7 +655,7 @@ async function startProject($: Dollar, input: StartInput): Promise<{ text: strin
   const ids = stack.length > 0 ? stack.join(', ') : 'none'
   const files: Array<[path: string, text: string]> = [
     [EVA_JSON, `${JSON.stringify({ version: 1, scale, stack }, null, 2)}\n`],
-    [STATE, `# State\n\n## Doing\nProject started: ${name}.\n\n## Next steps\n- Write AGENTS.md and CLAUDE.md.\n- Write the first spec in .eva/specs/ with the user.\n\n## Blockers\nNone.\n`],
+    [STATE, `# State\n\n## Doing\nProject started: ${name}.\n\n## Next steps\n- Write README.md, AGENTS.md and CLAUDE.md.\n- Write the first spec in .eva/specs/ with the user.\n\n## Blockers\nNone.\n`],
     [GLOSSARY, '# Glossary\n\n| Term | Meaning | Avoid |\n| --- | --- | --- |\n'],
     [DECISIONS, `# Decisions\n\n- ${date} · Started ${name}: stack ${ids}, scale ${scale} · user · ${cut(vision.replace(/\s+/g, ' '), 120)}\n`],
     [`${SPECS}/vision.md`, `# ${name}\n\n## For whom and why\n${vision}\n\n## Scale\n${scale}. ${ARCHITECTURE[scale]}\n\n## Stack\n${ids}\n`],
@@ -670,7 +671,7 @@ async function startProject($: Dollar, input: StartInput): Promise<{ text: strin
   projectFlag = undefined
 
   done.push(...(await applyChoices($, install, strings(input.reject))))
-  done.push('Next: write AGENTS.md (stack, commands, conventions, at most 30 lines) and a CLAUDE.md with `@AGENTS.md`, then the first spec with the user.')
+  done.push('Next: write README.md (what it is, for whom, how to run it; only what is true today), AGENTS.md (stack, commands, conventions, at most 30 lines) and a CLAUDE.md with `@AGENTS.md`, then the first spec with the user.')
 
   return { text: done.join('\n') }
 }

@@ -1,5 +1,5 @@
 {
   "name": "eva",
   "owner": { "name": "Joaquin" },
-  "plugins": [{ "name": "eva", "source": "./plugins/eva", "description": "Harness liviano: memoria de proyecto, glosario, decisiones y reglas de calidad" }]
+  "plugins": [{ "name": "eva", "source": "./plugins/eva", "description": "A Claude Code mod: an orchestrator with cheaper subagents, project memory that survives /clear, and usage meters" }]
 }

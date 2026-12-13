@@ -422,7 +422,7 @@ test('project_start creates the project files and the same session sees a projec
   expect(written['.eva/specs/vision.md']).toContain('A monolith organized by feature')
   expect(written['.eva/.gitignore']).toContain('local.json')
   expect(JSON.parse(written['.claude/settings.json'] ?? '{}')).toEqual({ autoCompactWindow: 300_000 })
-  expect(result.result).toContain('Next: write AGENTS.md')
+  expect(result.result).toContain('Next: write README.md')
 
   const after = await $.prompt.context({ blocks: [] })
   expect(after.blocks.find(one => one.name === 'eva')?.text ?? '').not.toContain('## New project')

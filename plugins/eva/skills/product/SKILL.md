@@ -25,13 +25,23 @@ Read `scale` in `eva.json`. If it is missing, ask once.
 | Small (a fix, a string, a style) | Nothing. Do it. |
 | Medium (a screen, an endpoint) | A short plan: files, contracts, definition of done. |
 | Large (a feature, a module) | A spec in `.eva/specs/<name>.md`, then a plan. |
-| New project | Vision, glossary, minimal architecture, first spec. |
+| New project | Vision, glossary, minimal architecture, README, first spec. |
 
 A spec answers, in order: for whom and why; what done means; what is out of scope; contracts (types, endpoints, glossary names); files to touch.
+
+## README
+Written for someone who has never seen the project. In this order:
+1. What it is and who it is for, in two sentences.
+2. Requirements, install and run, as commands that work when copied into a clean checkout.
+3. How to use it: the main flow, with a real example.
+4. Configuration: each environment variable, what it is for and where to get it. Never a real value.
+5. Development: tests, layout, how to release.
+
+Leave out sections with nothing to say, features that do not exist yet and badges nobody reads. Run the commands before writing them down. AGENTS.md is for agents; link to it instead of repeating it.
 
 ## Plan, build, verify
 1. Plan: the frame above and the table.
 2. Build: delegate to `eva:implementer` with the spec path and the definition of done.
-3. Verify: run the checks named in the spec, then read the diff against it.
+3. Verify: run the checks named in the spec, then read the diff against it. If install, run or use changed, the README changed too.
 
 If the same step fails twice for the same reason, stop patching. The plan is wrong. Go back to step 1 and change it.

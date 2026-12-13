@@ -1,0 +1,95 @@
+# EVA
+
+A Claude Code mod that helps you build products without running out of usage or losing your place between sessions.
+
+The main model plans and reviews, cheaper models read and write the code, and the project's memory lives in your repo, so you can `/clear` at any time and pick up where you left off.
+
+## Install
+
+You need [Claude Code](https://claude.com/claude-code). In a terminal:
+
+```bash
+claude plugin marketplace add JoaquinFeola/eva
+claude plugin install eva@eva
+```
+
+Open a new session in your project. EVA is written for Opus as the main model and says so once if you use another one.
+
+## First session
+
+- **In an existing project**, EVA detects the stack and asks one time for the project's scale, its context limit and which plugins to install. Plugins are installed for that project only.
+- **In an empty folder**, tell Claude what you want to build. EVA asks for the vision, stack and scale, and creates the project memory.
+- **In any other folder**, EVA does not write project files.
+
+## What it does
+
+| | |
+| --- | --- |
+| Delegation | `eva:reader` (Haiku) searches and reads. `eva:implementer` (Sonnet) carries out a spec. The main model decides and reviews. |
+| Memory | State, decisions, glossary and specs in `.eva/`, plus a checkpoint saved on every turn. |
+| Context limit | Set per project: 350k tokens by default, 200k minimum. |
+| Meters | Context, 5-hour and weekly usage, and cache, above the prompt and in the status line. |
+| Skills | `eva:product` before planning, `eva:design` before interface work, `eva:copy` before text people read. They load only when needed. |
+| Images | `generate_image` with Cloudflare, Codex or Gemini. EVA asks which one on every request, and Claude can also draw it as SVG or code. |
+| Theme | A dark console look in the desktop app. |
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `/eva` | Shows usage, stack, suggested plugins, image providers and project memory. |
+| `/eva limit 300k` | Changes the project's context limit. |
+| `/eva clean` | Removes plugin installs of project folders that no longer exist. |
+
+## Files in your project
+
+| File | Commit it? | What it holds |
+| --- | --- | --- |
+| `eva.json` | Yes | Scale, stack and image settings. |
+| `.eva/state.md`, `decisions.md`, `glossary.md`, `specs/` | Yes | The project memory. |
+| `.claude/settings.json` | Yes | Context limit and the project's plugins. |
+| `.eva/checkpoint.json`, `.eva/local.json` | No, already ignored | What happened last and what this machine installed. |
+
+## Image providers
+
+Set up the ones you want. Claude's own drawings need no setup.
+
+- **Cloudflare Workers AI**: free daily allowance. Run `npx wrangler login --scopes account:read user:read ai:write` once, or set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Images are saved as `.jpg`, and each result reports how much of the allowance EVA has used that day.
+- **Codex**: install the Codex CLI and run `codex login`.
+- **Gemini**: set `GEMINI_API_KEY`.
+
+Keep keys in your environment, never in the repo. To choose which providers are offered and in what order:
+
+```json
+{ "bridges": { "images": ["cloudflare", "codex"] } }
+```
+
+## Development
+
+```bash
+git clone https://github.com/JoaquinFeola/eva.git
+cd eva
+claude plugin test plugins/eva           # tests
+node real-test-cases/verify.mjs          # stack detection on sample projects
+node .github/scripts/changelog.mjs       # changelog format
+```
+
+Evals check how Claude behaves with EVA and without it. They call the model, so they use your limit:
+
+```bash
+claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__generate_image Edit Write
+```
+
+[benchmarks](benchmarks/README.md) compares Claude with EVA and without it, version by version:
+
+```bash
+node benchmarks/run.mjs
+```
+
+The mod is in [plugins/eva/hooks/register.tsx](plugins/eva/hooks/register.tsx). [AGENTS.md](AGENTS.md) has the layout and conventions. The project docs in `.eva/` are in Spanish.
+
+To release, bump `version` in `plugins/eva/.claude-plugin/plugin.json` and add `changelog/<version>.md`. A push to `main` publishes it. Past versions are in [Releases](https://github.com/JoaquinFeola/eva/releases).
+
+## License
+
+[MIT](LICENSE)
