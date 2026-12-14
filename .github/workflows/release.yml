@@ -3,7 +3,8 @@ name: Release
 # On every push to main: if the version in plugin.json has no tag yet,
 # create the tag and a GitHub Release with the notes from
 # changelog/<version>.md. Pushes without a version bump do nothing.
-# Pull requests only validate the changelog.
+# The tests have to pass first. Pull requests run the tests and validate the
+# changelog, and never release.
 
 on:
   push:
@@ -17,7 +18,34 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      # The tests run inside Claude Code but never call the model: no key needed.
+      # Pinned so a new Claude Code version cannot break a release by surprise.
+      - name: Install Claude Code
+        run: npm install --global @anthropic-ai/claude-code@2.1.346
+
+      - name: Plugin tests
+        run: claude plugin test plugins/eva
+
+      - name: Validate plugin
+        run: claude plugin validate plugins/eva
+
+      - name: Stack detection
+        run: node real-test-cases/verify.mjs
+
   changelog:
+    needs: test
     runs-on: ubuntu-latest
     permissions:
       contents: write

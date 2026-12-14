@@ -15,8 +15,9 @@ EVA 1.0 estable escrita y testeada (spec: `.eva/specs/eva-1.0.md`). Probada en v
 - (2026-12-11) Workflow de releases: `.github/workflows/release.yml` + `changelog/` (1.0.0 a 1.5.4).
 - (2026-12-12) Repo en GitHub (`JoaquinFeola/eva`), release v1.5.4 creado por el workflow. v1.6.0 publicada: pregunta por pedido con qué generar la imagen (ver `changelog/1.6.0.md`). Falta: ver la pregunta con botones en la app. Video: sin proveedor.
 - (2026-12-12) v1.7.0 publicada: README de la raíz, regla de README en cada proyecto, 6 evals y `benchmarks/` (resultados en `benchmarks/1.7.0.json`). Lo más claro: retomar en una sesión nueva cuesta un tercio; en una función mediana EVA no ahorra porque no delegó.
-- (2026-12-14) v1.8.0 publicada: delegación que conviene, tests sin pedirlos, casos `large` y `audit` (`changelog/1.8.0.md`). Después: tests en el workflow, imagen de referencia, landing.
+- (2026-12-14) v1.8.0 publicada: delegación que conviene, tests sin pedirlos, casos `large` y `audit` (`changelog/1.8.0.md`). Después: imagen de referencia, landing.
 - (2026-12-14) v1.9.0 publicada: references de `eva:design` y eval `screen-with-states` (`changelog/1.9.0.md`). Solo se midió ese caso.
+- (2026-12-14) v1.9.1 publicada: tests en el workflow y arreglo de `/eva clean` con discos desconectados. Probado en Windows y en Ubuntu (WSL).
 - Siguiente: usar EVA en un proyecto real antes de más versiones (roadmap del PDF completo). Después: adaptador para usar EVA desde Codex.
 
 ## Bloqueos

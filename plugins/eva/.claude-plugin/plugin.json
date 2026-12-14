@@ -1,6 +1,6 @@
 {
   "name": "eva",
-  "version": "1.9.0",
+  "version": "1.9.1",
   "description": "EVA: an Opus orchestrator with subagents, state that survives /clear and shutdowns, and meters for context, usage and cache",
   "types": "./types/index.d.ts"
 }

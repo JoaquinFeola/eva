@@ -12,7 +12,9 @@ const COMPOSE = {
   traits: [],
 } as const
 
-const rel = (path: string) => path.replace(/\\/g, '/').replace(/^C:\/p\//, '').replace(/^.*?(\.eva\/)/, '$1')
+// The tests use paths from the root (`/p`), valid on every system: on Windows the engine adds the drive, and this takes it off.
+const slash = (path: string) => path.replace(/\\/g, '/').replace(/^[a-zA-Z]:(?=\/)/, '')
+const rel = (path: string) => slash(path).replace(/^\/p\//, '').replace(/^.*?(\.eva\/)/, '$1')
 
 // An in-memory disk for each test's .eva/.
 const disk = (files: Record<string, string>) => {
@@ -185,9 +187,8 @@ test('/eva limit saves to .claude/settings.json and enforces the minimum', async
 
 test('a session working in a subfolder writes to the project root', async ($, on) => {
   const paths: string[] = []
-  on('session.cwd', () => ({ value: 'C:\\p\\EVA\\plugins\\eva' }))
-  const slash = (path: string) => path.replace(/\\/g, '/')
-  on('fs.exists', (_, e) => ({ value: slash(e.path) === 'C:/p/EVA/.eva' }))
+  on('session.cwd', () => ({ value: '/p/EVA/plugins/eva' }))
+  on('fs.exists', (_, e) => ({ value: slash(e.path) === '/p/EVA/.eva' }))
   on('fs.read', () => ({ value: '' }))
   on('fs.write', (_, e) => {
     paths.push(slash(e.path))
@@ -200,7 +201,7 @@ test('a session working in a subfolder writes to the project root', async ($, on
 
   await $.prompt.submit({ text: 'go on', wait: true, origin: { kind: 'composer' } })
 
-  expect(paths).toContain('C:/p/EVA/.eva/checkpoint.json')
+  expect(paths).toContain('/p/EVA/.eva/checkpoint.json')
   expect(paths.some(one => one.includes('plugins/eva/.eva'))).toBe(false)
 })
 
@@ -245,7 +246,7 @@ test('missingPlugins skips enabled and rejected ones, without repeats', () => {
 const setupEnv = (on: On, files: Record<string, string>, exitCode = 0) => {
   const { written, hooks } = disk(files)
   const runs: string[][] = []
-  on('session.cwd', () => ({ value: 'C:\\p' }))
+  on('session.cwd', () => ({ value: '/p' }))
   on('fs.exists', hooks.exists)
   on('fs.read', hooks.read)
   on('fs.write', hooks.write)
@@ -296,7 +297,7 @@ test('project_setup denies a plugin outside the catalog and reports failed insta
 
 // Root listing for fs.list: folder (relative, '' for the root) -> entries.
 const lister = (dirs: Record<string, Array<{ name: string; kind: 'file' | 'dir' }>>) => (_: unknown, e: { path?: string }) => {
-  const path = (e.path ?? 'C:/p').replace(/\\/g, '/').replace(/^C:\/p\/?/, '')
+  const path = slash(e.path ?? '/p').replace(/^\/p\/?/, '')
 
   return { value: (dirs[path] ?? []).map(one => ({ ...one, size: 0, mtimeMs: 0, isLink: false })) } as never
 }
@@ -543,7 +544,6 @@ test('the rules point to the product, design and copy skills', async ($, on) => 
 const cleanEnv = (on: On, present: string[], list: string, uninstallExit = 0) => {
   const dirs = new Set(present)
   const log: string[] = []
-  const slash = (path: string) => path.replace(/\\/g, '/')
   on('process.run', (_, e) => {
     if (e.argv[2] === 'list') {
       return { value: { exitCode: 0, stdout: list, stderr: '' } } as never
@@ -555,7 +555,7 @@ const cleanEnv = (on: On, present: string[], list: string, uninstallExit = 0) =>
   on('fs.exists', (_, e) => ({ value: dirs.has(slash(e.path)) }))
   on('fs.write', (_, e) => {
     const parts = slash(e.path).split('/')
-    for (let i = 1; i <= parts.length; i += 1) {
+    for (let i = 2; i <= parts.length; i += 1) {
       dirs.add(parts.slice(0, i).join('/'))
     }
 
@@ -576,30 +576,30 @@ const cleanEnv = (on: On, present: string[], list: string, uninstallExit = 0) =>
 
 test('/eva clean uninstalls from a deleted project folder and leaves no trace', async ($, on) => {
   const list = JSON.stringify([
-    { id: 'a@m', scope: 'project', projectPath: 'C:/work/gone/app' },
+    { id: 'a@m', scope: 'project', projectPath: '/work/gone/app' },
     { id: 'b@m', scope: 'user' },
-    { id: 'c@m', scope: 'project', projectPath: 'C:/work/alive' },
-    { id: 'd@m', scope: 'local', projectPath: 'C:/work/gone/app' },
+    { id: 'c@m', scope: 'project', projectPath: '/work/alive' },
+    { id: 'd@m', scope: 'local', projectPath: '/work/gone/app' },
   ])
-  const { dirs, log } = cleanEnv(on, ['C:', 'C:/work', 'C:/work/alive'], list)
+  const { dirs, log } = cleanEnv(on, ['/work', '/work/alive'], list)
 
   const answer = await $.command.run({ command: 'eva', args: 'clean' } as never)
 
   expect(log).toEqual([
-    'plugin uninstall a@m --scope project @ C:/work/gone/app dirs=C:,C:/work,C:/work/alive,C:/work/gone,C:/work/gone/app,C:/work/gone/app/.eva-clean',
-    'plugin uninstall d@m --scope local @ C:/work/gone/app dirs=C:,C:/work,C:/work/alive,C:/work/gone,C:/work/gone/app,C:/work/gone/app/.eva-clean',
+    'plugin uninstall a@m --scope project @ /work/gone/app dirs=/work,/work/alive,/work/gone,/work/gone/app,/work/gone/app/.eva-clean',
+    'plugin uninstall d@m --scope local @ /work/gone/app dirs=/work,/work/alive,/work/gone,/work/gone/app,/work/gone/app/.eva-clean',
   ])
-  expect([...dirs].sort()).toEqual(['C:', 'C:/work', 'C:/work/alive'])
-  expect(answer.text).toContain('Removed a@m (project) from C:/work/gone/app')
+  expect([...dirs].sort()).toEqual(['/work', '/work/alive'])
+  expect(answer.text).toContain('Removed a@m (project) from /work/gone/app')
   expect(answer.text).toContain('Claude Code deletes the unused plugin files')
 })
 
 test('/eva clean does nothing for user entries and folders that exist', async ($, on) => {
   const list = JSON.stringify([
     { id: 'b@m', scope: 'user' },
-    { id: 'c@m', scope: 'project', projectPath: 'C:/work/alive' },
+    { id: 'c@m', scope: 'project', projectPath: '/work/alive' },
   ])
-  const { log } = cleanEnv(on, ['C:', 'C:/work', 'C:/work/alive'], list)
+  const { log } = cleanEnv(on, ['/work', '/work/alive'], list)
 
   const answer = await $.command.run({ command: 'eva', args: 'clean' } as never)
 
@@ -608,17 +608,27 @@ test('/eva clean does nothing for user entries and folders that exist', async ($
 })
 
 test('/eva clean reports a failed uninstall and still removes what it created', async ($, on) => {
-  const list = JSON.stringify([{ id: 'a@m', scope: 'project', projectPath: 'C:/work/gone' }])
-  const { dirs } = cleanEnv(on, ['C:', 'C:/work'], list, 1)
+  const list = JSON.stringify([{ id: 'a@m', scope: 'project', projectPath: '/work/gone' }])
+  const { dirs } = cleanEnv(on, ['/work'], list, 1)
 
   const answer = await $.command.run({ command: 'eva', args: 'clean' } as never)
 
-  expect(answer.text).toContain('Failed a@m (project) in C:/work/gone: x | not installed')
-  expect([...dirs].sort()).toEqual(['C:', 'C:/work'])
+  expect(answer.text).toContain('Failed a@m (project) in /work/gone: x | not installed')
+  expect([...dirs].sort()).toEqual(['/work'])
+})
+
+test('/eva clean keeps projects on a drive that is not connected', async ($, on) => {
+  const list = JSON.stringify([{ id: 'a@m', scope: 'project', projectPath: 'Z:/usb/app' }])
+  const { log } = cleanEnv(on, ['/work'], list)
+
+  const answer = await $.command.run({ command: 'eva', args: 'clean' } as never)
+
+  expect(log).toEqual([])
+  expect(answer.text).toBe('Kept a@m (project) in Z:/usb/app: drive Z: is not available')
 })
 
 test('/eva clean survives invalid JSON', async ($, on) => {
-  const { log } = cleanEnv(on, ['C:'], 'not json')
+  const { log } = cleanEnv(on, [], 'not json')
 
   const answer = await $.command.run({ command: 'eva', args: 'clean' } as never)
 
@@ -650,7 +660,7 @@ const imageEnv = (on: On, opts: { eva?: unknown; key?: string; codex?: 'ok' | 'o
 
     return { value: undefined }
   })
-  on('session.cwd', () => ({ value: 'C:\\p' }))
+  on('session.cwd', () => ({ value: '/p' }))
   on('fs.exists', (_, e) => (codexSaved && rel(e.path) === 'art/a.png' ? { value: true } : hooks.exists(_, e)))
   on('fs.read', hooks.read)
   on('fs.write', (_, e) => {

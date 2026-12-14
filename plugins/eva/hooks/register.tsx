@@ -1050,6 +1050,9 @@ async function missingChain($: Dollar, path: string): Promise<string[]> {
   const chain: string[] = []
   for (let dir = path; dir !== '' && !(await $.fs.exists(dir)); dir = parentDir(dir)) {
     chain.push(dir)
+    if (parentDir(dir) === dir) {
+      break
+    }
   }
 
   return chain
@@ -1109,6 +1112,12 @@ async function cleanProjects($: Dollar): Promise<string> {
     if (await $.fs.exists(projectPath)) {
       continue
     }
+    // An unplugged or unmapped drive is not a deleted project.
+    const drive = /^[a-zA-Z]:/.exec(projectPath)?.[0]
+    if (drive !== undefined && !(await $.fs.exists(`${drive}/`))) {
+      lines.push(`Kept ${id} (${scope}) in ${projectPath}: drive ${drive} is not available`)
+      continue
+    }
     const failure = await uninstallGone($, id, scope, projectPath)
     lines.push(failure === undefined ? `Removed ${id} (${scope}) from ${projectPath}` : `Failed ${id} (${scope}) in ${projectPath}: ${failure}`)
   }
@@ -1116,7 +1125,7 @@ async function cleanProjects($: Dollar): Promise<string> {
     return 'Nothing to clean.'
   }
 
-  return [...lines, 'Claude Code deletes the unused plugin files from its cache on its own a few days later.'].join('\n')
+  return lines.every(line => line.startsWith('Kept')) ? lines.join('\n') : [...lines, 'Claude Code deletes the unused plugin files from its cache on its own a few days later.'].join('\n')
 }
 
 async function memoryBlock($: Dollar) {

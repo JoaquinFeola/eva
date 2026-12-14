@@ -13,11 +13,11 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 - `benchmarks/`: `run.mjs` compares with and without EVA and writes `<version>.json`. Never edit the JSON by hand. The future landing reads it.
 - `plugins/eva/types/index.d.ts`: engine types.
 - `changelog/<version>.md`: release notes, one file per version (frontmatter `version`, `date`, `title`). Source for GitHub Releases and the future docs landing.
-- `.github/workflows/release.yml` + `.github/scripts/changelog.mjs`: on push to main, releases the plugin.json version if its tag doesn't exist; PRs only validate.
+- `.github/workflows/release.yml` + `.github/scripts/changelog.mjs`: on push to main, runs the tests and then releases the plugin.json version if its tag doesn't exist; PRs run the tests and validate. Claude Code is pinned there: raise it on purpose.
 - `.eva/`: project memory (state, decisions, glossary, specs). `checkpoint.json` is written by EVA, don't edit.
 
 ## Commands
-- Tests: `claude plugin test plugins/eva` (must pass with no failures).
+- Tests: `claude plugin test plugins/eva` (must pass with no failures). CI runs them on Linux: in tests use paths like `/p/...`, never `C:/...`.
 - Evals: `claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__generate_image Edit Write`. They use the usage limit: run them when the rules, skills or tool descriptions change, with `--case <name>` for one. No Bash in `allowed_tools`: Windows has no sandbox for it and the run is refused.
 - Benchmarks: `node benchmarks/run.mjs` before a release that changes rules, skills or tools, with `--only <case>` for what the change affects (a full run can use up the 5-hour limit); copy its table to the changelog.
 - Bump `version` in `plugins/eva/.claude-plugin/plugin.json` on each release and add `changelog/<version>.md` (CI fails without it).

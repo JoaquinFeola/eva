@@ -39,7 +39,7 @@ Open a new session in your project. EVA is written for Opus as the main model an
 | --- | --- |
 | `/eva` | Shows usage, stack, suggested plugins, image providers and project memory. |
 | `/eva limit 300k` | Changes the project's context limit. |
-| `/eva clean` | Removes plugin installs of project folders that no longer exist. |
+| `/eva clean` | Removes plugin installs of project folders that no longer exist. Projects on a disconnected drive are kept. |
 
 ## Files in your project
 
@@ -88,7 +88,7 @@ node benchmarks/run.mjs
 
 The mod is in [plugins/eva/hooks/register.tsx](plugins/eva/hooks/register.tsx). [AGENTS.md](AGENTS.md) has the layout and conventions. The project docs in `.eva/` are in Spanish.
 
-To release, bump `version` in `plugins/eva/.claude-plugin/plugin.json` and add `changelog/<version>.md`. A push to `main` publishes it. Past versions are in [Releases](https://github.com/JoaquinFeola/eva/releases).
+To release, bump `version` in `plugins/eva/.claude-plugin/plugin.json` and add `changelog/<version>.md`. A push to `main` runs the tests and, if they pass, publishes it. Past versions are in [Releases](https://github.com/JoaquinFeola/eva/releases).
 
 ## License
 
