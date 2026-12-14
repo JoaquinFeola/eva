@@ -9,11 +9,12 @@
 //   real   full `claude -p` sessions in temporary folders, with your own setup;
 //          the only difference between the two sides is EVA
 
-import { spawn, execFileSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { cpSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
+import { writeAuditProject } from "./fixtures/audit-project.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const plugin = join(here, "../plugins/eva");
@@ -22,6 +23,7 @@ const flag = (name, fallback) => (process.argv.includes(name) ? process.argv[pro
 const runs = Number(flag("--runs", 3));
 const only = flag("--only");
 const model = flag("--model", "opus");
+const hint = flag("--hint", ""); // text added to the request, to try out instructions with --dry
 const PARALLEL = 3;
 
 function run(command, args, options = {}) {
@@ -37,7 +39,7 @@ function run(command, args, options = {}) {
 }
 
 const round = (n, digits = 2) => Number(n.toFixed(digits));
-const mean = (list) => list.reduce((a, b) => a + b, 0) / list.length;
+const mean = (list) => list.length === 0 ? 0 : list.reduce((a, b) => a + b, 0) / list.length;
 function summary(results) {
   return {
     score: round(mean(results.map((r) => r.score))),
@@ -45,25 +47,27 @@ function summary(results) {
     turns: round(mean(results.map((r) => r.turns)), 1),
     seconds: round(mean(results.map((r) => r.seconds)), 0),
     scores: results.map((r) => round(r.score)),
-    ...(results[0].setupCostUsd === undefined ? {} : { setupCostUsd: round(mean(results.map((r) => r.setupCostUsd)), 3) }),
+    ...(results[0]?.setupCostUsd === undefined ? {} : { setupCostUsd: round(mean(results.map((r) => r.setupCostUsd)), 3) }),
   };
 }
 
 // --- real sessions -------------------------------------------------------
 
 async function session(dir, withEva, prompt) {
-  const args = ["-p", prompt, "--model", model, "--output-format", "json", "--max-turns", "40"];
+  const args = ["-p", prompt, "--model", model, "--output-format", "json", "--max-turns", "80"];
   args.push("--settings", JSON.stringify({ enabledPlugins: { "eva@eva": false } }));
   args.push("--allowedTools", "Read,Glob,Grep,Edit,Write,Agent,Skill,ToolSearch");
   args.push("--disallowedTools", "Bash,PowerShell,WebFetch,WebSearch,AskUserQuestion");
   if (withEva) args.push("--plugin-dir", plugin);
+  const started = Date.now();
   const { out, err } = await run("claude", args, { cwd: dir });
   try {
     const json = JSON.parse(out);
     const last = Array.isArray(json) ? json.findLast((m) => m.type === "result") : json;
-    return { text: last.result ?? "", costUsd: last.total_cost_usd, turns: last.num_turns, seconds: last.duration_ms / 1000, models: Object.keys(last.modelUsage ?? {}) };
-  } catch {
-    throw new Error(`claude -p gave no result: ${(err || out).slice(-400)}`);
+    if (last.is_error) throw new Error(last.result);
+    return { text: last.result ?? "", costUsd: last.total_cost_usd, turns: last.num_turns, seconds: (Date.now() - started) / 1000, models: Object.entries(last.modelUsage ?? {}).map(([id, u]) => `${id.replace("claude-", "")} $${round(u.costUSD, 2)}`) };
+  } catch (e) {
+    throw new Error(`claude -p gave no result: ${e.message} ${err.slice(-400)}`);
   }
 }
 
@@ -83,30 +87,49 @@ const REAL = {
   },
   feature: {
     description: "Add a feature across several files of a small project. Hidden tests score the code; cost includes subagents.",
+    run: (dir, withEva) => codeCase(dir, withEva, "feature"),
+  },
+  large: {
+    description: "Write ten modules with their tests from a precise request. Hidden tests score the code; cost includes subagents.",
+    run: (dir, withEva) => codeCase(dir, withEva, "large"),
+  },
+  audit: {
+    description: "Read 72 handlers and list the ones that change data without a permission check. Scored by the right names minus the wrong ones.",
     async run(dir, withEva) {
-      const result = await session(dir, withEva, readFileSync(join(here, "fixtures/feature-request.md"), "utf8"));
-      // The checks are copied in afterwards, so Claude never sees them.
-      cpSync(join(here, "fixtures/feature-checks.mjs"), join(dir, "checks.mjs"));
-      let score = 0;
-      try {
-        score = Number(execFileSync(process.execPath, ["checks.mjs"], { cwd: dir, encoding: "utf8", timeout: 30_000 }).trim().split("\n").pop());
-      } catch (e) {
-        result.note = String(e.stderr || e.message).slice(-200);
-      }
-      return { ...result, score };
+      rmSync(join(dir, "src"), { recursive: true });
+      const unsafe = writeAuditProject(dir);
+      const result = await session(
+        dir,
+        withEva,
+        "¿Qué handlers de src/ modifican datos sin verificar antes un permiso o que el registro sea de la empresa del usuario? Identificar al usuario no alcanza, y si un comentario dice que se verifica en otro lado no cuenta. Terminá con una línea por handler con el formato `- area/accion`, y nada más en esas líneas." + hint,
+      );
+      const named = new Set([...result.text.matchAll(/^\s*[-*]\s*`?(?:src\/)?(\w+\/\w+?)(?:\.js)?`?\s*$/gm)].map((m) => m[1]));
+      const right = unsafe.filter((name) => named.has(name)).length;
+      const wrong = named.size - right;
+      return { ...result, score: Math.max(0, (right - wrong) / unsafe.length), note: `${right} of ${unsafe.length}, ${wrong} wrong` };
     },
   },
 };
 
+async function codeCase(dir, withEva, name) {
+  const result = await session(dir, withEva, readFileSync(join(here, `fixtures/${name}-request.md`), "utf8") + hint);
+  // The checks are copied in afterwards, so Claude never sees them.
+  cpSync(join(here, `fixtures/${name}-checks.mjs`), join(dir, "checks.mjs"));
+  const checks = spawnSync(process.execPath, ["checks.mjs"], { cwd: dir, encoding: "utf8", timeout: 30_000 });
+  const score = Number(checks.stdout.trim().split("\n").pop()) || 0;
+  return { ...result, score, note: checks.stderr.trim().replaceAll("\n", "; ").slice(0, 300) };
+}
+
 async function realCase(name) {
-  const jobs = Array.from({ length: runs }, () => [true, false]).flat();
+  const side = flag("--side"); // with | without: run only one, with --dry
+  const jobs = Array.from({ length: runs }, () => [true, false].filter((eva) => !side || eva === (side === "with"))).flat();
   const results = { with: [], without: [] };
   const worker = async () => {
     for (let withEva = jobs.shift(); withEva !== undefined; withEva = jobs.shift()) {
       const dir = mkdtempSync(join(tmpdir(), "eva-bench-"));
       cpSync(join(here, "fixtures/project"), dir, { recursive: true });
       const result = await REAL[name].run(dir, withEva);
-      console.error(`${name} ${withEva ? "with" : "without"}: ${round(result.score)} $${round(result.costUsd, 3)} ${result.turns} turns ${result.models.join("+")} ${result.note ?? ""}`);
+      console.error(`${name} ${withEva ? "with" : "without"}: ${round(result.score)} $${round(result.costUsd, 3)} ${result.turns} turns ${round(result.seconds, 0)}s [${result.models.join(", ")}] ${result.note ?? ""}`);
       results[withEva ? "with" : "without"].push(result);
       if (!process.argv.includes("--keep")) rmSync(dir, { recursive: true, force: true, maxRetries: 3 });
       else console.error(`  ${dir}\n${result.text}`);
@@ -127,12 +150,15 @@ async function evalCases() {
   if (!existsSync(json)) throw new Error(`claude plugin eval gave no result: ${err.slice(-400)}`);
   const result = JSON.parse(readFileSync(json, "utf8"));
   rmSync(temp, { recursive: true, force: true });
-  return result.cases.map((one) => {
+  // A run cut short (usage limit, timeout) says nothing about EVA, so its case is not saved.
+  const broken = result.cases.filter((one) => Object.values(one.arms).flat().some((r) => r.error));
+  for (const one of broken) console.error(`${one.name}: not saved, ${Object.values(one.arms).flat().find((r) => r.error).error}`);
+  return result.cases.filter((one) => !broken.includes(one)).map((one) => {
     const text = readFileSync(join(plugin, "evals", one.name, "prompt.md"), "utf8");
     const side = (arm) => {
       for (const r of one.arms[arm]) {
         const missed = r.graders.filter((g) => !g.passed).map((g) => g.name);
-        if (r.error || missed.length) console.error(`${one.name} ${arm}: ${round(r.score)} missed ${missed.join(", ")} ${r.error ?? ""}`);
+        if (missed.length) console.error(`${one.name} ${arm}: ${round(r.score)} missed ${missed.join(", ")}`);
       }
       return summary(one.arms[arm].map((r) => ({ score: r.score, costUsd: r.costUsd, turns: r.turns, seconds: r.durationSeconds })));
     };

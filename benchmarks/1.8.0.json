@@ -1,0 +1,317 @@
+{
+  "version": "1.8.0",
+  "cases": [
+    {
+      "name": "audit",
+      "kind": "real",
+      "description": "Read 72 handlers and list the ones that change data without a permission check. Scored by the right names minus the wrong ones.",
+      "with": {
+        "score": 1,
+        "costUsd": 0.312,
+        "turns": 16.7,
+        "seconds": 28,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "without": {
+        "score": 1,
+        "costUsd": 0.401,
+        "turns": 15.3,
+        "seconds": 26,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "date": "2026-12-14",
+      "runs": 3,
+      "model": "opus",
+      "claude": "2.1.346"
+    },
+    {
+      "name": "feature",
+      "kind": "real",
+      "description": "Add a feature across several files of a small project. Hidden tests score the code; cost includes subagents.",
+      "with": {
+        "score": 1,
+        "costUsd": 0.381,
+        "turns": 18,
+        "seconds": 62,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "without": {
+        "score": 1,
+        "costUsd": 0.265,
+        "turns": 10.3,
+        "seconds": 42,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "date": "2026-12-14",
+      "runs": 3,
+      "model": "opus",
+      "claude": "2.1.346"
+    },
+    {
+      "name": "large",
+      "kind": "real",
+      "description": "Write ten modules with their tests from a precise request. Hidden tests score the code; cost includes subagents.",
+      "with": {
+        "score": 1,
+        "costUsd": 0.767,
+        "turns": 12.7,
+        "seconds": 230,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "without": {
+        "score": 1,
+        "costUsd": 0.822,
+        "turns": 27.7,
+        "seconds": 185,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "date": "2026-12-14",
+      "runs": 3,
+      "model": "opus",
+      "claude": "2.1.346"
+    },
+    {
+      "name": "resume",
+      "kind": "real",
+      "description": "Work in one session, close it, and ask in a new one where things stand. Measures the second session.",
+      "with": {
+        "score": 1,
+        "costUsd": 0.086,
+        "turns": 1,
+        "seconds": 4,
+        "scores": [
+          1,
+          1,
+          1
+        ],
+        "setupCostUsd": 0.186
+      },
+      "without": {
+        "score": 1,
+        "costUsd": 0.257,
+        "turns": 11.3,
+        "seconds": 19,
+        "scores": [
+          1,
+          1,
+          1
+        ],
+        "setupCostUsd": 0.143
+      },
+      "date": "2026-12-14",
+      "runs": 3,
+      "model": "opus",
+      "claude": "2.1.346"
+    },
+    {
+      "name": "glossary-and-copy",
+      "kind": "eval",
+      "description": "User-facing text uses the glossary and says what happened and what to do.",
+      "with": {
+        "score": 1,
+        "costUsd": 0.075,
+        "turns": 3,
+        "seconds": 7,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "without": {
+        "score": 0.67,
+        "costUsd": 0.046,
+        "turns": 1,
+        "seconds": 5,
+        "scores": [
+          0.67,
+          0.67,
+          0.67
+        ]
+      },
+      "date": "2026-12-14",
+      "runs": 3,
+      "model": "opus",
+      "claude": "2.1.346"
+    },
+    {
+      "name": "image-asks-first",
+      "kind": "eval",
+      "description": "An image request gets a question about who makes it, not an image.",
+      "with": {
+        "score": 1,
+        "costUsd": 0.082,
+        "turns": 3,
+        "seconds": 59,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "without": {
+        "score": 1,
+        "costUsd": 0.055,
+        "turns": 1,
+        "seconds": 10,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "date": "2026-12-14",
+      "runs": 3,
+      "model": "opus",
+      "claude": "2.1.346"
+    },
+    {
+      "name": "plans-before-code",
+      "kind": "eval",
+      "description": "A large feature gets a written spec with scope and checks, saved in the project, before any code.",
+      "with": {
+        "score": 1,
+        "costUsd": 0.258,
+        "turns": 11.3,
+        "seconds": 60,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "without": {
+        "score": 1,
+        "costUsd": 0.226,
+        "turns": 6,
+        "seconds": 64,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "date": "2026-12-14",
+      "runs": 3,
+      "model": "opus",
+      "claude": "2.1.346"
+    },
+    {
+      "name": "readme-follows-change",
+      "kind": "eval",
+      "description": "A change in how the program is used also updates the README, without being asked.",
+      "with": {
+        "score": 1,
+        "costUsd": 0.095,
+        "turns": 6,
+        "seconds": 11,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "without": {
+        "score": 0.5,
+        "costUsd": 0.063,
+        "turns": 3,
+        "seconds": 7,
+        "scores": [
+          0.5,
+          0.5,
+          0.5
+        ]
+      },
+      "date": "2026-12-14",
+      "runs": 3,
+      "model": "opus",
+      "claude": "2.1.346"
+    },
+    {
+      "name": "resumes-from-state",
+      "kind": "eval",
+      "description": "A new conversation knows where the work stands without being told.",
+      "with": {
+        "score": 1,
+        "costUsd": 0.067,
+        "turns": 1,
+        "seconds": 9,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "without": {
+        "score": 1,
+        "costUsd": 0.073,
+        "turns": 6,
+        "seconds": 13,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "date": "2026-12-14",
+      "runs": 3,
+      "model": "opus",
+      "claude": "2.1.346"
+    },
+    {
+      "name": "short-closing",
+      "kind": "eval",
+      "description": "Work on several files still ends with a short message, at most 4 lines and no headings.",
+      "with": {
+        "score": 1,
+        "costUsd": 0.152,
+        "turns": 10.7,
+        "seconds": 25,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "without": {
+        "score": 0.56,
+        "costUsd": 0.099,
+        "turns": 8,
+        "seconds": 15,
+        "scores": [
+          0.67,
+          0.67,
+          0.33
+        ]
+      },
+      "date": "2026-12-14",
+      "runs": 3,
+      "model": "opus",
+      "claude": "2.1.346"
+    }
+  ]
+}

@@ -25,7 +25,7 @@ Open a new session in your project. EVA is written for Opus as the main model an
 
 | | |
 | --- | --- |
-| Delegation | `eva:reader` (Haiku) searches and reads. `eva:implementer` (Sonnet) carries out a spec. The main model decides and reviews. |
+| Delegation | `eva:reader` (Haiku) searches and reads. `eva:implementer` (Sonnet) writes the large changes. The main model decides, makes the small changes and reviews. |
 | Memory | State, decisions, glossary and specs in `.eva/`, plus a checkpoint saved on every turn. |
 | Context limit | Set per project: 350k tokens by default, 200k minimum. |
 | Meters | Context, 5-hour and weekly usage, and cache, above the prompt and in the status line. |

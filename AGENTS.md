@@ -18,7 +18,7 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 ## Commands
 - Tests: `claude plugin test plugins/eva` (must pass with no failures).
 - Evals: `claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__generate_image Edit Write`. They use the usage limit: run them when the rules, skills or tool descriptions change, with `--case <name>` for one. No Bash in `allowed_tools`: Windows has no sandbox for it and the run is refused.
-- Benchmarks: `node benchmarks/run.mjs` before a release that changes rules, skills or tools; copy its table to the changelog.
+- Benchmarks: `node benchmarks/run.mjs` before a release that changes rules, skills or tools, with `--only <case>` for what the change affects (a full run can use up the 5-hour limit); copy its table to the changelog.
 - Bump `version` in `plugins/eva/.claude-plugin/plugin.json` on each release and add `changelog/<version>.md` (CI fails without it).
 - Check the changelog: `node .github/scripts/changelog.mjs`.
 

@@ -41,7 +41,7 @@ Leave out sections with nothing to say, features that do not exist yet and badge
 
 ## Plan, build, verify
 1. Plan: the frame above and the table.
-2. Build: delegate to `eva:implementer` with the spec path and the definition of done.
+2. Build: if it is large, hand `eva:implementer` the spec path and the definition of done. Otherwise write it yourself.
 3. Verify: run the checks named in the spec, then read the diff against it. If install, run or use changed, the README changed too.
 
 If the same step fails twice for the same reason, stop patching. The plan is wrong. Go back to step 1 and change it.
