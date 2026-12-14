@@ -47,3 +47,4 @@ Formato: fecha · decisión · quién (usuario / Claude / acordado) · por qué
 - 2026-12-12 · Comparaciones con y sin EVA guardadas por versión en `benchmarks/<version>.json` y resumidas en el changelog · usuario (guardarlas por versión) / Claude (formato) · mostrar la mejora de cada versión en la landing
 - 2026-12-14 · Delegar solo la escritura grande y ya definida; auditorías y listas completas las hace el modelo principal · Claude · medido: ahorra Opus al escribir, y Haiku trajo errores en la auditoría
 - 2026-12-14 · EVA escribe tests del comportamiento nuevo aunque no se pidan, aunque cueste más · usuario · el código queda probado
+- 2026-12-14 · References en `eva:design` (look, pantallas, estados), de lectura obligatoria al crear una pantalla · usuario (pedirlas) / Claude (contenido) · como lectura opcional Claude no las abría

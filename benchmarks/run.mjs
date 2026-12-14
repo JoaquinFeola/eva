@@ -146,6 +146,7 @@ async function evalCases() {
   const json = join(temp, "result.json");
   const args = ["plugin", "eval", plugin, "--runs", String(runs), "--model", model, "--scaffold", "--trust-plugin", "--no-publish", "-j", String(PARALLEL)];
   if (only) args.push("--case", only);
+  if (process.argv.includes("--keep")) args.push("--keep-temp");
   const { err } = await run("claude", [...args, "--json", json, "--allow-tools", "mcp__eva__generate_image", "Edit", "Write"]);
   if (!existsSync(json)) throw new Error(`claude plugin eval gave no result: ${err.slice(-400)}`);
   const result = JSON.parse(readFileSync(json, "utf8"));
@@ -157,6 +158,7 @@ async function evalCases() {
     const text = readFileSync(join(plugin, "evals", one.name, "prompt.md"), "utf8");
     const side = (arm) => {
       for (const r of one.arms[arm]) {
+        if (process.argv.includes("--keep")) console.error(`${one.name} ${arm}: ${r.tracePath}`);
         const missed = r.graders.filter((g) => !g.passed).map((g) => g.name);
         if (missed.length) console.error(`${one.name} ${arm}: ${round(r.score)} missed ${missed.join(", ")}`);
       }

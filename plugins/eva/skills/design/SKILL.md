@@ -7,6 +7,14 @@ description: Use before building or changing any user interface, to fix the visu
 
 Do this before writing interface code.
 
+## First step: read the references
+This page is the summary; the decisions are in three files in this skill's folder (its base directory is given when the skill loads). Before writing any interface code, Read the ones that apply, all in one go:
+- `references/direction.md`: always when the project has no visual system yet, such as a first screen.
+- `references/screens.md`: when you build or rework a screen. It is split by type: list, form, detail, dashboard, landing, settings.
+- `references/states.md`: when the screen loads data or has actions.
+
+Skip them only for a small change to a screen that already exists.
+
 ## Decide the look first
 Start from a reference the user gave (a screenshot, a site, a brand) or from an explicit choice. Write it down in the spec or a short note before coding:
 - **Type.** One or two families and a scale, for example 12 / 14 / 16 / 20 / 28. Name which size does which job.
@@ -19,6 +27,9 @@ For raster images, sprites or illustrations, use the `mcp__eva__generate_image` 
 
 ## Do not, unless the user asks
 - Purple or blue-to-purple gradients.
+- Small uppercase letter-spaced labels above headings, figures or columns.
+- A row of summary figures nobody asked for.
+- The same filled button in every row of a list.
 - A grid of identical cards.
 - Decorative icons that label nothing.
 - Emojis as bullets or as icons.
@@ -38,4 +49,4 @@ For raster images, sprites or illustrations, use the `mcp__eva__generate_image` 
 - Information never depends on color alone.
 
 ## Check before saying done
-Open the screen. Look at it at phone width and desktop width. Walk the four states.
+Open the screen. Look at it at phone width and desktop width. Walk the four states and each action until it ends. Then look for the thing you can remove, and remove it. If you cannot open it, say so.

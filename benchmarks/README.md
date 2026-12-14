@@ -6,6 +6,7 @@ Claude with EVA against Claude without it, one file per version: `benchmarks/<ve
 node benchmarks/run.mjs                        # everything, 3 runs per side
 node benchmarks/run.mjs --runs 5 --only resume # one case
 node benchmarks/run.mjs --dry                  # run without saving
+node benchmarks/run.mjs --keep                 # keep what Claude wrote and print where
 
 # try an instruction on one side before making it a rule
 node benchmarks/run.mjs --dry --only large --side with --hint "Delegate to eva:implementer."

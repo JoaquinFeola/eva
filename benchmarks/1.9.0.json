@@ -1,0 +1,36 @@
+{
+  "version": "1.9.0",
+  "cases": [
+    {
+      "name": "screen-with-states",
+      "kind": "eval",
+      "description": "A new screen has its four states, works by keyboard and on a phone, and avoids the generic look.",
+      "with": {
+        "score": 1,
+        "costUsd": 0.469,
+        "turns": 14,
+        "seconds": 113,
+        "scores": [
+          1,
+          1,
+          1
+        ]
+      },
+      "without": {
+        "score": 0.75,
+        "costUsd": 0.28,
+        "turns": 2.7,
+        "seconds": 75,
+        "scores": [
+          0.75,
+          0.75,
+          0.75
+        ]
+      },
+      "date": "2026-12-14",
+      "runs": 3,
+      "model": "opus",
+      "claude": "2.1.346"
+    }
+  ]
+}

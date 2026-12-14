@@ -8,6 +8,7 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 - `plugins/eva/hooks/stack.ts`: stack detection and stack → plugins catalog. Pure, no engine calls.
 - `plugins/eva/hooks/look.ts`: dark theme. `make-colors.js` is generated: never edit it.
 - `plugins/eva/hooks/register.test.ts`: tests (`claude-code/testing`).
+- `plugins/eva/skills/<name>/`: on-demand skills. `design` has `references/`: concrete examples there get copied literally, so keep them away from common products.
 - `plugins/eva/evals/<case>/`: behavior evals (prompt, fixture, graders). `results/` is gitignored.
 - `benchmarks/`: `run.mjs` compares with and without EVA and writes `<version>.json`. Never edit the JSON by hand. The future landing reads it.
 - `plugins/eva/types/index.d.ts`: engine types.
