@@ -86,9 +86,16 @@ claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__g
 node benchmarks/run.mjs
 ```
 
+The site ([joaquinfeola.github.io/eva](https://joaquinfeola.github.io/eva/)) is built from this README, `changelog/` and `benchmarks/`. To build and preview it locally, then open `site/dist/index.html`:
+
+```bash
+node --test site/build.test.mjs
+node site/build.mjs
+```
+
 The mod is in [plugins/eva/hooks/register.tsx](plugins/eva/hooks/register.tsx). [AGENTS.md](AGENTS.md) has the layout and conventions. The project docs in `.eva/` are in Spanish.
 
-To release, bump `version` in `plugins/eva/.claude-plugin/plugin.json` and add `changelog/<version>.md`. A push to `main` runs the tests and, if they pass, publishes it. Past versions are in [Releases](https://github.com/JoaquinFeola/eva/releases).
+To release, bump `version` in `plugins/eva/.claude-plugin/plugin.json` and add `changelog/<version>.md`. A push to `main` runs the tests and, if they pass, publishes the release and the site. Past versions are in [Releases](https://github.com/JoaquinFeola/eva/releases).
 
 ## License
 

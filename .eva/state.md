@@ -1,24 +1,31 @@
-# Estado · 2026-12-12
+# State · 2026-12-15 (written by EVA on compaction)
 
-## Haciendo
-EVA 1.0 estable escrita y testeada (spec: `.eva/specs/eva-1.0.md`). Probada en vivo desde dev-mods: memoria inyectada, subagentes registrados, franja, theme y checkpoint funcionan.
+## Doing
+Landing lista para publicar como 1.10.0 (`site/`, spec `.eva/specs/landing.md`). Revisada a 375 y 1440 px en las 4 páginas, sin desborde; tests del sitio 9/9 y del plugin 69/69. Sin commit todavía.
 
-## Próximos pasos
-- (hecho 2026-12-11) EVA instalada: marketplace local `eva` (esta carpeta), `eva@eva` en scope user, lee de `plugins/eva`. Settings globales del 2026-12-10 aplicados el 2026-12-11 (`autoCompactWindow` 350000 como default, `disableClaudeAiConnectors`; solo `eva@eva` activo en global).
-- Falta probar en uso real: toast de caché vencida, `/clear` y que retome desde el checkpoint, que cada subagente corra con su modelo.
-- Límite de contexto por proyecto hecho (mín. 200k, default 350k). Este repo eligió 400k.
-- v1.1 implementada (spec `.eva/specs/eva-1.1.md`, delegada a eva:implementer y revisada): `eva.json`, detección de stack, catálogo, `.eva/local.json`, pregunta única de setup, `mcp__eva__project_setup`, oferta de AGENTS.md. 14 tests. Falta probarla en un proyecto real: la instalación con `claude plugin install --scope project` desde el mod no se ejecutó nunca de verdad.
-- (2026-12-11) Repo configurado: escala growing, límite 400k, AGENTS.md + CLAUDE.md. `real-test-cases/`: 27 proyectos mínimos por stack + `verify.mjs` (detección ok). Huecos de detección arreglados en 1.1.1 (Angular, .NET por `.csproj/.sln`, Java por `build.gradle/pom.xml`, JS sin TS, React Native no es web, workspaces un nivel). 19 tests. Prueba en vivo hecha con `claude -p` en copias fuera del repo: pregunta de setup, `project_setup` instala por proyecto (activo solo ahí), `local.json` con rechazados, sin repregunta en la sesión siguiente, carpeta vacía intacta, .NET detectado. Bug arreglado: plugins en preguntas de 2 a 4 opciones (uno solo = sí/no). Falta: probar el AskUserQuestion en la app con un usuario real; el MCP de supabase pide autorizar con /mcp.
-- (2026-12-11) v1.2 hecha (spec `.eva/specs/eva-1.2.md`, delegada y revisada): aviso de proyecto nuevo, `project_start`, stack declarado, servicios por dependencias, Dart MCP en `.mcp.json`. 29 tests, verify ok, probada en vivo con `claude -p`. Un repo vacío (solo `.git`) ya no cuenta como proyecto: recibe el aviso de proyecto nuevo y no se escribe nada.
-- (2026-12-11) v1.3 hecha (spec `.eva/specs/eva-1.3.md`, delegada y revisada): skills `eva:product`, `eva:design`, `eva:copy` a demanda + una línea en las reglas; `/eva clean` quita plugins de proyectos borrados (Claude Code borra la caché sola). 34 tests, probada en vivo.
-- (2026-12-11) v1.4 hecha (spec `.eva/specs/eva-1.4.md`, delegada y revisada): `generate_image` con adaptadores Codex (CLI) y Gemini (REST con curl, clave por stdin), orden en `eva.json` `bridges.images`, fallback, línea en `/eva`. 43 tests. En vivo solo se probó sin credenciales (devuelve qué falta). 1.4.1: Gemini pasó a la Interactions API con `gemini-nano-banana-3` (el 2.5 se apaga el 2027-03-15); endpoint verificado con clave falsa. El usuario decidió no usar Codex ni Gemini por ahora (ninguno es gratis para imágenes). 1.5.0: proveedor `cloudflare` (Workers AI, FLUX.1 schnell, 10.000 neuronas/día gratis), primero en el orden; credenciales en `CLOUDFLARE_ACCOUNT_ID` y `CLOUDFLARE_API_TOKEN`; devuelve JPEG. 49 tests; endpoint verificado con token falso. 1.5.1: también funciona con `npx wrangler login --scopes account:read user:read ai:write` (token vía `wrangler auth token --json`, Account ID vía API). 58 tests. Probado en vivo el 2026-12-11: login con Wrangler + `generate_image` con Cloudflare generó una imagen real (1024×1024, JPEG). 1.5.2: regla de cierres de 4 líneas. 1.5.4: cada imagen de Cloudflare informa neuronas usadas (header `cf-ai-neurons`, medido 172.8 por imagen 1024×1024) y el total del día sobre 10.000.
-- (2026-12-11) Workflow de releases: `.github/workflows/release.yml` + `changelog/` (1.0.0 a 1.5.4).
-- (2026-12-12) Repo en GitHub (`JoaquinFeola/eva`), release v1.5.4 creado por el workflow. v1.6.0 publicada: pregunta por pedido con qué generar la imagen (ver `changelog/1.6.0.md`). Falta: ver la pregunta con botones en la app. Video: sin proveedor.
-- (2026-12-12) v1.7.0 publicada: README de la raíz, regla de README en cada proyecto, 6 evals y `benchmarks/` (resultados en `benchmarks/1.7.0.json`). Lo más claro: retomar en una sesión nueva cuesta un tercio; en una función mediana EVA no ahorra porque no delegó.
-- (2026-12-14) v1.8.0 publicada: delegación que conviene, tests sin pedirlos, casos `large` y `audit` (`changelog/1.8.0.md`). Después: imagen de referencia, landing.
-- (2026-12-14) v1.9.0 publicada: references de `eva:design` y eval `screen-with-states` (`changelog/1.9.0.md`). Solo se midió ese caso.
-- (2026-12-14) v1.9.1 publicada: tests en el workflow y arreglo de `/eva clean` con discos desconectados. Probado en Windows y en Ubuntu (WSL).
-- Siguiente: usar EVA en un proyecto real antes de más versiones (roadmap del PDF completo). Después: adaptador para usar EVA desde Codex.
+## Next steps
+- El usuario activa GitHub Pages (Settings → Pages → Source: GitHub Actions); si no, el job `pages` falla.
+- Commit y push de 1.10.0 con su OK. Después verificar https://joaquinfeola.github.io/eva/.
 
-## Bloqueos
-Ninguno.
+## Blockers
+Activar Pages y el OK para el push son del usuario.
+
+## Active spec or plan
+`.eva/specs/landing.md`
+
+## Decisions this session
+- Releases automáticas desde `changelog/<version>.md` en cada push a main · Claude · alimentan la landing por versión
+- `generate_image` pregunta en cada pedido (proveedores listos o Claude), sin fallback · usuario · elegir cada vez
+- Todo proyecto con README completo y al día · usuario · imprescindible para desarrolladores
+- Evals en `plugins/eva/evals`, a mano y sin Bash · Claude · Windows sin sandbox y gastan límite
+- Benchmarks con y sin EVA guardados por versión en `benchmarks/<version>.json` y en el changelog · usuario (por versión) / Claude (formato) · mostrarlos en la landing
+- Delegar solo la escritura grande y definida; las auditorías las hace el principal · Claude · medido
+- EVA escribe tests sin que se pidan, aunque cueste más · usuario · código probado
+- References de diseño de lectura obligatoria · usuario (pedirlas) / Claude (contenido) · como opcionales no se abrían
+- Tests en el workflow con Claude Code fijo en 2.1.346 · usuario (sumarlos) / Claude (versión fija) · que nada roto se publique
+- Landing estática sin dependencias en GitHub Pages, estilo consola igual al theme de EVA · Claude · identidad coherente y cero mantenimiento
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: C:\Users\Joaquin\.claude\projects\C--Users-Joaquin-Desktop-projects-EVA\d658d8b5-3cb7-4a28-ae0a-68edd7dd1f2a.jsonl
+Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
+
+The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.

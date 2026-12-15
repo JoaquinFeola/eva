@@ -10,10 +10,11 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 - `plugins/eva/hooks/register.test.ts`: tests (`claude-code/testing`).
 - `plugins/eva/skills/<name>/`: on-demand skills. `design` has `references/`: concrete examples there get copied literally, so keep them away from common products.
 - `plugins/eva/evals/<case>/`: behavior evals (prompt, fixture, graders). `results/` is gitignored.
-- `benchmarks/`: `run.mjs` compares with and without EVA and writes `<version>.json`. Never edit the JSON by hand. The future landing reads it.
+- `benchmarks/`: `run.mjs` compares with and without EVA and writes `<version>.json`. Never edit the JSON by hand. The site reads it.
 - `plugins/eva/types/index.d.ts`: engine types.
-- `changelog/<version>.md`: release notes, one file per version (frontmatter `version`, `date`, `title`). Source for GitHub Releases and the future docs landing.
-- `.github/workflows/release.yml` + `.github/scripts/changelog.mjs`: on push to main, runs the tests and then releases the plugin.json version if its tag doesn't exist; PRs run the tests and validate. Claude Code is pinned there: raise it on purpose.
+- `changelog/<version>.md`: release notes, one file per version (frontmatter `version`, `date`, `title`). Source for GitHub Releases and the site.
+- `site/`: the GitHub Pages site. `build.mjs` turns README, changelog and benchmarks into `site/dist/` (gitignored); templates in `page.html`, styles in `style.css`, tests in `build.test.mjs`. No dependencies.
+- `.github/workflows/release.yml` + `.github/scripts/changelog.mjs`: on push to main, runs the tests and then releases the plugin.json version if its tag doesn't exist; then publishes the site to Pages. PRs run the tests and validate. Claude Code is pinned there: raise it on purpose.
 - `.eva/`: project memory (state, decisions, glossary, specs). `checkpoint.json` is written by EVA, don't edit.
 
 ## Commands
@@ -22,6 +23,7 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 - Benchmarks: `node benchmarks/run.mjs` before a release that changes rules, skills or tools, with `--only <case>` for what the change affects (a full run can use up the 5-hour limit); copy its table to the changelog.
 - Bump `version` in `plugins/eva/.claude-plugin/plugin.json` on each release and add `changelog/<version>.md` (CI fails without it).
 - Check the changelog: `node .github/scripts/changelog.mjs`.
+- Site: `node --test site/build.test.mjs` and `node site/build.mjs`.
 
 ## Conventions
 - Everything user-facing in the plugin is in English. `.eva/` docs are in Spanish.

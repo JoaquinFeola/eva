@@ -2,3 +2,4 @@
 .eva/checkpoint.json
 node_modules/
 release-notes.md
+site/dist/

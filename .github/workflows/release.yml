@@ -3,8 +3,9 @@ name: Release
 # On every push to main: if the version in plugin.json has no tag yet,
 # create the tag and a GitHub Release with the notes from
 # changelog/<version>.md. Pushes without a version bump do nothing.
-# The tests have to pass first. Pull requests run the tests and validate the
-# changelog, and never release.
+# The tests have to pass first. Then it also publishes the site (site/) to
+# GitHub Pages. Pull requests run the tests, validate the changelog and build
+# the site, and never release or publish.
 
 on:
   push:
@@ -90,3 +91,40 @@ jobs:
             --title "$TITLE" \
             --notes-file "$NOTES" \
             "${flags[@]}"
+
+  site:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Site tests
+        run: node --test site/build.test.mjs
+
+      - name: Build site
+        run: node site/build.mjs
+
+      - if: github.event_name != 'pull_request'
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site/dist
+
+  pages:
+    needs: [site, changelog]
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4
