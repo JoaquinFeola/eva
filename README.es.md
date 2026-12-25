@@ -34,7 +34,7 @@ Abre una sesión nueva en tu proyecto. EVA está escrita para usar Opus como mod
 | Skills | `eva:product` antes de planificar, `eva:design` antes de trabajar en interfaces, `eva:copy` antes de escribir textos para personas. Se cargan solo cuando hacen falta. |
 | Imágenes | `generate_image` con Cloudflare, Codex o Gemini. EVA pregunta cuál en cada pedido, y Claude también puede dibujarla en SVG o código. Codex y Gemini pueden partir de una imagen que ya tengas. |
 | Verificación de pantalla | Cuando un pedido cambia una pantalla web, Claude pregunta antes de empezar si la verifica al terminar. Si dices que sí, abre la pantalla, recorre sus estados y la acción principal, y corrige lo que falla. |
-| Tema | Un aspecto de consola oscura en la app de escritorio. |
+| Tema | Un aspecto de noche en la app de escritorio: estrellas, colinas y una casa con la luz prendida. |
 
 ## Comandos
 
@@ -118,4 +118,4 @@ Para publicar una versión, sube `version` en `plugins/eva/.claude-plugin/plugin
 
 ## Licencia
 
-[MIT](LICENSE)
+[MIT](LICENSE). Las tipografías del sitio, Young Serif y Figtree, están bajo la SIL Open Font License (en `site/assets/`).

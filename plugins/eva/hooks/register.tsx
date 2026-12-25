@@ -1568,12 +1568,12 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
-    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || e.props.scene !== 'eva-grid') {
+    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || e.props.scene !== 'eva-night') {
       return next(e)
     }
     const { Svg } = $.ui.resolve(e)
 
-    return <Svg source={SCENE} alt="A faint grid with a slow scan line" />
+    return <Svg source={SCENE} alt="A starry night over hills, with a house that keeps its light on" />
   })
 
   // Band above the prompt with the four meters.
@@ -1585,12 +1585,15 @@ export const register: Register = on => {
     const now = await $.clock.now()
     const { Box, Text } = $.ui.resolve(e)
     const ctxPct = m.contextTokens === undefined ? undefined : Math.round((m.contextTokens / m.contextLimit) * 100)
-    const tone = (pct: number) => (pct >= 85 ? 'red' : pct >= 60 ? 'yellow' : 'cyan')
+    // The app has EVA's dark theme behind; a terminal can have any background.
+    const isThemed = e.surface === 'desktop' || e.surface === 'mobile'
+    const calm = isThemed ? '#a9b5ec' : 'cyan'
+    const tone = (pct: number) => (pct >= 85 ? 'red' : pct >= 60 ? 'yellow' : calm)
     const warm = isCacheWarm(m, now)
 
     return (
       <Box flexDirection="row" gap={2}>
-        <Text bold color="cyan">EVA</Text>
+        <Text bold color={isThemed ? '#ffd98a' : 'cyan'}>EVA</Text>
         {ctxPct !== undefined && m.contextTokens !== undefined ? (
           <Text color={tone(ctxPct)}>ctx {bar(ctxPct)} {kilo(m.contextTokens)}/{kilo(m.contextLimit)}</Text>
         ) : null}

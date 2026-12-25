@@ -287,43 +287,57 @@ function num1(n, lang) {
   return lang === 'es' ? s.replace('.', ',') : s
 }
 
-// The bars of a list share one scale, so they can be compared between cases.
+// The costs of a list share one scale, so they can be compared between cases.
 function cases(list, tpls, lang, detail) {
   const { ui, cases: names, notes } = TEXT[lang]
   const max = Math.max(...list.flatMap((c) => [c.with.costUsd, c.without.costUsd]))
-  const width = (v) => (v / max).toFixed(3)
+  // The dearest one stops short of the end, to leave room for its label.
+  const at = (v) => (v / max * 0.96).toFixed(3)
   return [...list].sort(byDifference).map((c) => {
     const text = names[c.name]
     if (!text) throw new Error(`site/i18n.mjs: "${lang}" has no title for the case "${c.name}"`)
     const [a, b] = [percent(c.with.score), percent(c.without.score)]
     const note = notes[c.name]
+    const cheaper = c.with.costUsd <= c.without.costUsd
     const meta = detail ? [
       [c.version && `EVA ${c.version}`, c.runs && `${c.runs} ${ui.runs}`, c.model, c.date].filter(Boolean).join(' · '),
       isNum(c.with.turns) && isNum(c.without.turns) && put(ui.turnsMeta, { a: num1(c.with.turns, lang), b: num1(c.without.turns, lang) }),
       isNum(c.with.seconds) && isNum(c.without.seconds) && put(ui.timeMeta, { a: Math.round(c.with.seconds), b: Math.round(c.without.seconds) }),
     ].filter(Boolean) : []
+    const details = [
+      detail && escapeHtml(text.description || c.description || ''),
+      note && escapeHtml(fillNote(note, c, lang)),
+      meta.map(escapeHtml).join('<br>'),
+    ].filter(Boolean)
     return fill(tpls.case, {
       ...ui,
       title: escapeHtml(text.title),
-      description: detail ? `<p>${escapeHtml(text.description || c.description || '')}</p>` : '',
       score: a === b ? put(ui.sameScore, { a }) : put(ui.otherScore, { a, b }),
       withCost: money(c.with.costUsd, lang),
       withoutCost: money(c.without.costUsd, lang),
-      withWidth: width(c.with.costUsd),
-      withoutWidth: width(c.without.costUsd),
+      withAt: at(c.with.costUsd),
+      withoutAt: at(c.without.costUsd),
+      withSide: cheaper ? 'low' : 'high',
+      withoutSide: cheaper ? 'high' : 'low',
       diff: difference(c),
-      note: note ? `<p>${escapeHtml(fillNote(note, c, lang))}</p>` : '',
-      meta: meta.length ? `<p>${meta.map(escapeHtml).join('<br>')}</p>` : '',
+      details: details.length ? `<div class="details">${details.map((d) => `<p>${d}</p>`).join('')}</div>` : '',
     }, 'page.html case')
   }).join('\n')
 }
 
-// One mark per step the conversation took; the last one is cut when the average is not whole.
-function stepRow(c, side, label, lang) {
+// The sentence that closes "What the next session knows", with the numbers of the case "resume".
+function resumeFact(c, lang) {
   const { ui } = TEXT[lang]
-  const n = c[side].turns
-  const ticks = Array.from({ length: Math.ceil(n) }, (_, i) => `<span class="tick"${n - i < 1 ? ` style="width:calc(var(--s-4) * ${(n - i).toFixed(1)})"` : ''}></span>`).join('')
-  return `<div class="${side}"><dt>${label}</dt><dd><span class="ticks" aria-hidden="true">${ticks}</span><span><strong>${num1(n, lang)} ${n === 1 ? ui.step : ui.steps}</strong>, ${Math.round(c[side].seconds)} s, ${money(c[side].costUsd, lang)}</span></dd></div>`
+  const [a, b] = [c.with, c.without]
+  const score = [percent(a.score), percent(b.score)]
+  return {
+    fact: put(ui.fact, { a: `${num1(a.turns, lang)} ${a.turns === 1 ? ui.step : ui.steps}`, b: num1(b.turns, lang) }),
+    factDetail: put(ui.factDetail, {
+      a: `${Math.round(a.seconds)} s`, b: `${Math.round(b.seconds)} s`,
+      costA: money(a.costUsd, lang), costB: money(b.costUsd, lang),
+      score: put(score[0] === score[1] ? ui.sameScore : ui.otherScore, { a: score[0], b: score[1] }),
+    }),
+  }
 }
 
 // ---------- pages ----------
@@ -361,7 +375,7 @@ const dropLangLink = (md) => md.replace(/^\[(English|Español)\]\([^)]*\)\n+/m, 
 
 export function build({ repoRoot, outDir, templateFile, cssFile }) {
   const tpls = withFile(templateFile, () => parseTemplates(read(templateFile)))
-  for (const k of ['shell', 'home', 'case', 'docs', 'changelog', 'benchmarks']) {
+  for (const k of ['shell', 'home', 'key', 'case', 'docs', 'changelog', 'benchmarks']) {
     if (!tpls[k]) throw new Error(`${templateFile}: missing <template data-name="${k}">`)
   }
 
@@ -384,6 +398,7 @@ export function build({ repoRoot, outDir, templateFile, cssFile }) {
   const pages = {}
   for (const lang of LANGS) {
     const { ui } = TEXT[lang]
+    const key = fill(tpls.key, ui, 'page.html key')
     const suffix = lang === 'en' ? '' : `.${lang}`
     const readme = dropLangLink(read(path.join(repoRoot, `README${suffix}.md`)))
     const benchReadme = dropLangLink(read(path.join(repoRoot, `benchmarks/README${suffix}.md`)))
@@ -398,7 +413,10 @@ export function build({ repoRoot, outDir, templateFile, cssFile }) {
 
     add('', ui.homeTitle, ui.homeDescription, fill(tpls.home, {
       ...ui,
-      stepRows: [stepRow(resume, 'with', ui.withEva, lang), stepRow(resume, 'without', ui.without, lang)].join('\n'),
+      assets: up(langDir(lang)),
+      key,
+      relayAnswer: ui.relayAnswer.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join(''),
+      ...resumeFact(resume, lang),
       cases: cases(featured, tpls, lang, false),
       evals: put(ui.evalsLine, { total: evals.length, more: evals.filter((c) => c.with.costUsd > c.without.costUsd).length }),
       latest: entriesOf.slice(0, 3).map((e) => `<li${e.attr}><a href="changelog/#${escapeHtml(e.version)}">${escapeHtml(e.version)} ${escapeHtml(e.title)}</a><p>${renderInline(firstLine(e.body))}</p></li>`).join('\n'),
@@ -418,6 +436,7 @@ ${renderMarkdown(e.body, { docDir: 'changelog', idPrefix: e.version, headingOffs
 
     add('benchmarks/', ui.benchmarksTitle, ui.benchmarksDescription, fill(tpls.benchmarks, {
       ...ui,
+      key,
       realCases: cases(real, tpls, lang, true),
       evalCases: cases(evals, tpls, lang, true),
       body: renderMarkdown(benchReadme.replace(/^# .*\n/, ''), { docDir: 'benchmarks', headingOffset: 1, tableLabel: ui.table }),
@@ -432,6 +451,7 @@ ${renderMarkdown(e.body, { docDir: 'changelog', idPrefix: e.version, headingOffs
   }
   writeFileSync(path.join(outDir, '.nojekyll'), '')
   cpSync(cssFile, path.join(outDir, 'style.css'))
+  cpSync(path.join(path.dirname(cssFile), 'assets'), path.join(outDir, 'assets'), { recursive: true })
   return Object.keys(pages)
 }
 

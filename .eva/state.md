@@ -1,19 +1,31 @@
-# State · 2026-12-25
+# State · 2026-12-25 (written by EVA on compaction)
 
 ## Doing
-2.0 en curso (`.eva/specs/eva-2.0.md`). Etapas 2 y 3 en el PR 2, rama `check-screen`. No mergear hasta la 2.0.
-
-## Apagado del 2026-12-25
-- Windows guardó una falla de la placa de video (141) y otra (1b8) a las 11:22, con los tests de navegador en paralelo; el equipo reinició a las 11:25. No hay registro de falta de RAM.
-- Ya pasaba antes: la misma falla 141 está el 4, 11 y 13 de octubre, y hay otros 11 reinicios no limpios desde el 9 de octubre. Los tests fueron el disparador probable, sin prueba directa.
-- La cuenta bloqueada no tiene causa confirmada: el registro de seguridad no devolvió eventos.
+El usuario eligió la propuesta 2, la noche. Ya está aplicada en todo `site/` (inglés y español), con tests y revisión en 375 y 1440 px. Le gustó y pidió parallax: agregado con CSS (`animation-timeline`), sin JavaScript. El tema de la app también pasó a la noche. El usuario aprobó la landing y el tema el 2026-12-25. Commiteado en `check-screen`, sin subir ni publicar. Diseño guardado en `.eva/design/` (v1).
 
 ## Next steps
-- Los 36 tests del motor pasan en Windows con los límites nuevos, de a uno (66 s, 2026-12-25). También en Linux (PR 2).
-- Etapa 3 escrita (pregunta, aviso bajo la respuesta, `verify: false`, skill `design`, README), con 89 tests del plugin en verde. Subida al PR 2. Falta verla en una sesión real.
-- Etapa 4: medición con evals y benchmarks (gasta límite: preguntar antes).
-- Cambiaron las reglas: correr evals y benchmarks antes de publicar.
-- Gemini con referencia sin probar: no hay `GEMINI_API_KEY` en este equipo.
+- Probar la landing en Firefox y Safari.
+- Subir `check-screen` cuando el usuario lo diga. El sitio se publica al llegar a main.
+- 2.1: definir los estándares (`craft.md`) y seguir con la etapa 1 de la spec.
+- 2.0: prueba en una sesión real (pospuesta por el usuario) y etapa 4, medición.
 
 ## Blockers
 Ninguno.
+
+## Active spec or plan
+`.eva/specs/eva-2.1-design.md` (borrador, etapa 0); `.eva/specs/eva-2.0.md` (etapas 1 a 3 hechas, 2 y 3 en el PR 2, falta medir)
+
+## Decisions this session
+- Comandos pesados de a uno; la verificación abre 2 pestañas, sin placa de video y con 1 GB libre · usuario (que no pase en ninguna PC) / Claude (cómo) · el equipo se reinició durante los tests
+- La verificación se pregunta una vez por pedido, antes de empezar · usuario (preguntar) / Claude (cuándo) · control en cada tarea
+- La pregunta se reconoce por el encabezado `EVA check` y el sí por la primera opción · Claude · funciona en cualquier idioma
+- PR 2 sin mergear hasta la 2.0 · Claude · desde main se instalaría a medias
+- El estilo lo elige la persona entre direcciones dibujadas y se guarda por versión en `.eva/design/` · usuario (elegir, guardar) / Claude (cómo) · las pantallas salen correctas pero no lindas
+- La prueba de estilos se hace con la landing de EVA · usuario · prefirió eso a otra app
+- Toda pregunta con opciones deja una salida libre · usuario · una lista cerrada le complicaba
+- PR desde el Chrome del usuario · usuario · no hay `gh`
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: C:\Users\Joaquin\.claude\projects\C--Users-Joaquin-Desktop-projects-EVA\500b29ce-7458-4b43-9bd0-10334de458dc.jsonl
+Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
+
+The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.

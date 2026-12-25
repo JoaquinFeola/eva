@@ -34,7 +34,7 @@ Open a new session in your project. EVA is written for Opus as the main model an
 | Skills | `eva:product` before planning, `eva:design` before interface work, `eva:copy` before text people read. They load only when needed. |
 | Images | `generate_image` with Cloudflare, Codex or Gemini. EVA asks which one on every request, and Claude can also draw it as SVG or code. Codex and Gemini can start from an image you already have. |
 | Screen check | When a request changes a web screen, Claude asks before starting whether to check it at the end. If you say yes, it opens the screen, goes through its states and main action, and fixes what fails. |
-| Theme | A dark console look in the desktop app. |
+| Theme | A night look in the desktop app: stars, hills and a house with its light on. |
 
 ## Commands
 
@@ -118,4 +118,4 @@ To release, bump `version` in `plugins/eva/.claude-plugin/plugin.json` and add `
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The site's fonts, Young Serif and Figtree, are under the SIL Open Font License (in `site/assets/`).
