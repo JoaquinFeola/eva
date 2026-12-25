@@ -74,6 +74,7 @@ Keep keys in your environment, never in the repo. To choose which providers are 
 git clone https://github.com/JoaquinFeola/eva.git
 cd eva
 claude plugin test plugins/eva           # tests
+node --test plugins/eva/browser/check.test.mjs   # screen check, needs Chrome, Edge or Chromium
 node real-test-cases/verify.mjs          # stack detection on sample projects
 node .github/scripts/changelog.mjs       # changelog format
 ```
