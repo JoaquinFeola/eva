@@ -1,10 +1,11 @@
 # State · 2026-12-25
 
 ## Doing
-Nada en curso. 1.11.0 enviada a main el 2026-12-25: referencia en `generate_image`, Codex guarda imágenes en Windows, sitio nuevo en inglés y español.
+2.0 en curso (`.eva/specs/eva-2.0.md`); la verificación se pregunta en cada tarea (usuario). 1.11.0 publicada el 2026-12-25: referencia en `generate_image`, Codex guarda imágenes en Windows, sitio nuevo en inglés y español.
 
 ## Next steps
-- Escribir la spec de la 2.0 en `.eva/specs/eva-2.0.md`.
+- Etapa 1 de la 2.0 hecha en Windows (`plugins/eva/browser/check.mjs`, 26 tests), sin commitear. Falta verla en Linux con un PR.
+- Etapa 2: herramienta `check_screen` con estados y pasos.
 - Gemini con referencia sin probar de verdad: no hay `GEMINI_API_KEY` en este equipo.
 - Roadmap (acordado 2026-12-25):
   1. 1.11.0: referencia en `generate_image` (README y prueba real) + landing nueva en inglés y español.
@@ -16,7 +17,7 @@ Nada en curso. 1.11.0 enviada a main el 2026-12-25: referencia en `generate_imag
 Ninguno.
 
 ## Active spec or plan
-`.eva/specs/landing.md` (al día); sigue `.eva/specs/eva-2.0.md`, sin escribir
+`.eva/specs/landing.md` (al día); `.eva/specs/eva-2.0.md` (borrador)
 
 ## Decisions this session
 - `reference` solo para Codex y Gemini; Cloudflare se rechaza y no se ofrece · Claude · FLUX schnell es solo texto a imagen

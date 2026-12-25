@@ -39,6 +39,10 @@ jobs:
       - name: Plugin tests
         run: claude plugin test plugins/eva
 
+      # Uses the Chrome that comes with the runner.
+      - name: Screen check tests
+        run: node --test plugins/eva/browser/check.test.mjs
+
       - name: Validate plugin
         run: claude plugin validate plugins/eva
 

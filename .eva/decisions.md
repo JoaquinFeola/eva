@@ -55,3 +55,5 @@ Formato: fecha · decisión · quién (usuario / Claude / acordado) · por qué
 2026-12-25 · sitio con estilo nuevo (resaltador amarillo sobre blanco) en lugar de la consola · usuario (estilo nuevo) / Claude (dirección) · la anterior le parecía fea; el amarillo marca lo que EVA recuerda
 2026-12-25 · sitio, README y changelog en inglés y español neutro, con textos en site/i18n.mjs · usuario (idiomas) / Claude (cómo) · sin dependencias
 2026-12-25 · en Windows, Codex corre con `windows.sandbox=unelevated` solo en la llamada de la imagen · usuario · sin él queda en solo lectura y no guarda; puede pisar un `elevated` propio
+2026-12-25 · la verificación usa el navegador instalado, manejado con Node; la app la levanta Claude con sus permisos · Claude · sin dependencias y sin saltear el permiso de Bash
+2026-12-25 · la verificación de pantalla se pregunta una vez por pedido, antes de empezar; no corre sola · usuario (preguntar) / Claude (cuándo) · control en cada tarea

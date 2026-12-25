@@ -74,6 +74,7 @@ Guarda las claves en tu entorno, nunca en el repositorio. Para elegir qué prove
 git clone https://github.com/JoaquinFeola/eva.git
 cd eva
 claude plugin test plugins/eva           # tests
+node --test plugins/eva/browser/check.test.mjs   # verificación de pantalla, necesita Chrome, Edge o Chromium
 node real-test-cases/verify.mjs          # detección de stack en proyectos de ejemplo
 node .github/scripts/changelog.mjs       # formato del changelog
 ```

@@ -116,7 +116,7 @@ h3 { font-size: var(--f-body); font-weight: 700; }
 .foot { margin-top: var(--s-6); border-top: 1px solid var(--line); }
 .foot-in { padding-block: var(--s-4); }
 .foot p { margin: 0; font-size: var(--f-small); }
-.foot a { display: inline-block; padding: var(--s-2) 0; }
+.foot a { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* Docs, changelog and benchmarks */
 .inner, .layout { padding-top: var(--s-5); }
