@@ -12,6 +12,7 @@ import {
   codexInstruction,
   geminiCurlConfig,
   geminiModel,
+  imageMime,
   imageOrder,
   lastLines,
   outProblem,
@@ -24,8 +25,10 @@ import {
   USAGE_UNKNOWN,
   splitNeurons,
   usageLine,
+  REFERENCE_MAX_BYTES,
+  REFERENCE_PROVIDERS,
 } from './bridges'
-import type { ImageProvider } from './bridges'
+import type { ImageProvider, Reference } from './bridges'
 import { LOOK, LOOK_PLAIN, LOOK_PROBLEMS, SCENE } from './look'
 import {
   CATALOG,
@@ -679,7 +682,7 @@ async function startProject($: Dollar, input: StartInput): Promise<{ text: strin
 
 type CloudflareCredentials = { accountId: string; token: string; source: 'env' | 'wrangler'; account?: string }
 type Availability = { ok: true; credentials?: CloudflareCredentials } | { ok: false; fix: string }
-type ImageRequest = { prompt: string; out: string; root: string; usage?: string }
+type ImageRequest = { prompt: string; out: string; root: string; reference?: Reference; usage?: string }
 const fullPath = (req: ImageRequest) => (req.root === '' ? req.out : `${req.root}/${req.out}`)
 
 async function codexAvailable($: Dollar): Promise<Availability> {
@@ -696,7 +699,12 @@ async function codexAvailable($: Dollar): Promise<Availability> {
 }
 
 async function codexGenerate($: Dollar, req: ImageRequest): Promise<string | undefined> {
-  const argv = ['codex', 'exec', '--skip-git-repo-check', '--sandbox', 'workspace-write', ...(req.root === '' ? [] : ['-C', req.root]), codexInstruction(req.prompt, req.out)]
+  // --image takes several values: the flags after it end the list before the prompt. Codex resolves it from
+  // the current folder, not from -C, and says nothing when the file is missing: the path has to be absolute.
+  const image = req.reference === undefined ? [] : ['--image', req.root === '' ? req.reference.path : `${req.root}/${req.reference.path}`]
+  // Without its own Windows sandbox, Codex turns workspace-write into read-only there and cannot save the image.
+  const sandbox = (await onWindows($)) ? ['-c', 'windows.sandbox=unelevated'] : []
+  const argv = ['codex', 'exec', ...image, '--skip-git-repo-check', '--sandbox', 'workspace-write', ...(req.root === '' ? [] : ['-C', req.root]), ...sandbox, codexInstruction(req.prompt, req.out, req.reference?.path)]
   try {
     const run = await $.process.run(argv, { timeoutMs: 600_000 })
     if (await $.fs.exists(fullPath(req))) {
@@ -803,7 +811,7 @@ async function curlName($: Dollar): Promise<string> {
 async function geminiGenerate($: Dollar, req: ImageRequest): Promise<string | undefined> {
   const key = await geminiKey($)
   const model = geminiModel((((await readJson($, EVA_JSON))?.bridges ?? {}) as { geminiModel?: unknown }).geminiModel)
-  const config = geminiCurlConfig(key, model, req.prompt)
+  const config = geminiCurlConfig(key, model, req.prompt, req.reference)
   if (config === null) {
     return 'GEMINI_API_KEY has characters that cannot be sent safely.'
   }
@@ -877,7 +885,7 @@ async function imageRules($: Dollar): Promise<ImageProvider[]> {
   return imageOrder((((await readJson($, EVA_JSON))?.bridges ?? {}) as { images?: unknown }).images)
 }
 
-type ImageInput = { prompt?: unknown; out?: unknown; provider?: unknown; overwrite?: unknown }
+type ImageInput = { prompt?: unknown; out?: unknown; provider?: unknown; overwrite?: unknown; reference?: unknown }
 
 // Generates an image with the provider the user picked and saves it; without one, returns the question to ask.
 // Works outside projects too: the image is the only file it writes.
@@ -899,16 +907,33 @@ async function generateImage($: Dollar, input: ImageInput): Promise<{ text: stri
   if (input.overwrite !== true && (await exists($, out))) {
     return { deny: `${out} already exists: pick another name or pass overwrite.` }
   }
+  const referencePath = typeof input.reference === 'string' ? input.reference.trim().replace(/\\/g, '/') : undefined
+  if (input.reference !== undefined) {
+    const wrong = referencePath === undefined ? 'reference must be a path.' : outProblem(referencePath, 'reference')
+    if (wrong !== undefined) {
+      return { deny: wrong }
+    }
+    if (!(await exists($, referencePath as string))) {
+      return { deny: `${referencePath} does not exist: give the path of an image already in the folder.` }
+    }
+  }
 
   if (input.provider === undefined) {
-    return { text: await imageChoices($) }
+    return { text: await imageChoices($, referencePath !== undefined) }
   }
   const id = input.provider as ImageProvider
+  if (referencePath !== undefined && !REFERENCE_PROVIDERS.includes(id)) {
+    return { text: `No image was generated. ${id} cannot start from a reference image (it is text to image only). ${ASK_AGAIN}` }
+  }
   const state = await imageAvailable($, id)
   if (!state.ok) {
     return { text: `No image was generated. ${id} is not available. ${state.fix} ${ASK_AGAIN}` }
   }
-  const request: ImageRequest = { prompt, out, root: await projectRoot($) }
+  const reference = referencePath === undefined ? undefined : await readReference($, referencePath)
+  if (typeof reference === 'string') {
+    return { deny: reference }
+  }
+  const request: ImageRequest = { prompt, out, root: await projectRoot($), reference }
   const reason = await imageGenerate($, id, request, state)
   if (reason !== undefined) {
     return { text: `No image was generated. ${id} failed: ${reason}\n${ASK_AGAIN}` }
@@ -920,6 +945,21 @@ async function generateImage($: Dollar, input: ImageInput): Promise<{ text: stri
   return { text: [`Saved ${out} with ${id}.${renamed}${used} Open it and check it against the request before using it.`, ...(request.usage === undefined ? [] : [request.usage, 'Tell the user this usage line.'])].join('\n') }
 }
 
+// The reference as bytes, or why it cannot be sent. Reads at most 4 MiB.
+async function readReference($: Dollar, path: string): Promise<Reference | string> {
+  try {
+    const { size } = await $.fs.stat(await at($, path))
+    if (size > REFERENCE_MAX_BYTES) {
+      return `${path} is over 4 MiB: use a smaller copy as the reference.`
+    }
+    const { base64 } = (await $.fs.read(await at($, path), { as: 'bytes' })) as { base64: string }
+
+    return { path, base64, mime: imageMime(path) }
+  } catch (error) {
+    return `Could not read ${path}: ${String(error)}`
+  }
+}
+
 const ASK_AGAIN = 'Tell the user why and ask which one to use instead; do not switch on your own or run an image CLI yourself.'
 const IMAGE_LABELS: Record<ImageProvider, string> = {
   cloudflare: 'Cloudflare (FLUX.1 schnell, free daily allowance)',
@@ -928,8 +968,9 @@ const IMAGE_LABELS: Record<ImageProvider, string> = {
 }
 
 // Nothing is generated without a choice: what is ready, what is missing, and how to ask.
-async function imageChoices($: Dollar): Promise<string> {
-  const states = await Promise.all((await imageRules($)).map(async id => ({ id, state: await imageAvailable($, id) })))
+async function imageChoices($: Dollar, withReference = false): Promise<string> {
+  const ids = (await imageRules($)).filter(id => !withReference || REFERENCE_PROVIDERS.includes(id))
+  const states = await Promise.all(ids.map(async id => ({ id, state: await imageAvailable($, id) })))
   const options = states.filter(one => one.state.ok).map(one => `- ${IMAGE_LABELS[one.id]}: provider "${one.id}"`)
   const missing = states.flatMap(({ id, state }) => (state.ok ? [] : [`- ${id}: ${state.fix}`]))
 
@@ -939,6 +980,7 @@ async function imageChoices($: Dollar): Promise<string> {
     '- Claude: you draw it yourself as SVG or code (flat art, icons, simple animation; no photos). Do not call this tool for it.',
     ...(options.length === 0 ? ['No provider is ready, so tell the user that and ask whether Claude draws it or they set one up.'] : []),
     ...(missing.length === 0 ? [] : ['Not ready (mention only if useful):', ...missing]),
+    ...(withReference ? ['Only providers that take a reference image are listed. Claude can also redraw it from the reference.'] : []),
     'Then call this tool again with the chosen provider.',
   ].join('\n')
 }
@@ -1252,6 +1294,7 @@ export const register: Register = on => {
           out: { type: 'string', description: 'Relative path inside the folder, ending in .png, .jpg, .jpeg or .webp (Cloudflare always saves .jpg)' },
           provider: { type: 'string', enum: [...IMAGE_PROVIDERS], description: 'The one the user picked for this request. Leave it out to get the options to ask about' },
           overwrite: { type: 'boolean', description: 'Replace the file if it exists' },
+          reference: { type: 'string', description: 'Optional relative path of an image in the folder to start from: a variation, an edit or the same style. Codex and Gemini only, up to 4 MiB' },
         },
         required: ['prompt', 'out'],
       },

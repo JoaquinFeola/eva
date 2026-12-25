@@ -12,8 +12,8 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 - `plugins/eva/evals/<case>/`: behavior evals (prompt, fixture, graders). `results/` is gitignored.
 - `benchmarks/`: `run.mjs` compares with and without EVA and writes `<version>.json`. Never edit the JSON by hand. The site reads it.
 - `plugins/eva/types/index.d.ts`: engine types.
-- `changelog/<version>.md`: release notes, one file per version (frontmatter `version`, `date`, `title`). Source for GitHub Releases and the site.
-- `site/`: the GitHub Pages site. `build.mjs` turns README, changelog and benchmarks into `site/dist/` (gitignored); templates in `page.html`, styles in `style.css`, tests in `build.test.mjs`. No dependencies.
+- `changelog/<version>.md`: release notes, one file per version (frontmatter `version`, `date`, `title`). Source for GitHub Releases and the site. `changelog/es/` has the Spanish versions, only for the site; one that is missing is shown in English.
+- `site/`: the GitHub Pages site. `build.mjs` turns README, changelog and benchmarks into `site/dist/` (gitignored), in English and in Spanish (`es/`); templates in `page.html`, its text in both languages in `i18n.mjs` (a new benchmark case needs a title there), styles in `style.css`, tests in `build.test.mjs`. No dependencies.
 - `.github/workflows/release.yml` + `.github/scripts/changelog.mjs`: on push to main, runs the tests and then releases the plugin.json version if its tag doesn't exist; then publishes the site to Pages. PRs run the tests and validate. Claude Code is pinned there: raise it on purpose.
 - `.eva/`: project memory (state, decisions, glossary, specs). `checkpoint.json` is written by EVA, don't edit.
 
@@ -26,6 +26,7 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 - Site: `node --test site/build.test.mjs` and `node site/build.mjs`.
 
 ## Conventions
+- A change to `README.md` or `benchmarks/README.md` also goes in its `README.es.md`.
 - Everything user-facing in the plugin is in English. `.eva/` docs are in Spanish.
 - Use the terms in `.eva/glossary.md` exactly.
 - Large changes get a spec in `.eva/specs/<name>.md` first.

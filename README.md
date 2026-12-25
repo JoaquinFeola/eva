@@ -1,5 +1,7 @@
 # EVA
 
+[Español](README.es.md)
+
 A Claude Code mod that helps you build products without running out of usage or losing your place between sessions.
 
 The main model plans and reviews, cheaper models read and write the code, and the project's memory lives in your repo, so you can `/clear` at any time and pick up where you left off.
@@ -30,7 +32,7 @@ Open a new session in your project. EVA is written for Opus as the main model an
 | Context limit | Set per project: 350k tokens by default, 200k minimum. |
 | Meters | Context, 5-hour and weekly usage, and cache, above the prompt and in the status line. |
 | Skills | `eva:product` before planning, `eva:design` before interface work, `eva:copy` before text people read. They load only when needed. |
-| Images | `generate_image` with Cloudflare, Codex or Gemini. EVA asks which one on every request, and Claude can also draw it as SVG or code. |
+| Images | `generate_image` with Cloudflare, Codex or Gemini. EVA asks which one on every request, and Claude can also draw it as SVG or code. Codex and Gemini can start from an image you already have. |
 | Theme | A dark console look in the desktop app. |
 
 ## Commands
@@ -55,8 +57,10 @@ Open a new session in your project. EVA is written for Opus as the main model an
 Set up the ones you want. Claude's own drawings need no setup.
 
 - **Cloudflare Workers AI**: free daily allowance. Run `npx wrangler login --scopes account:read user:read ai:write` once, or set `CLOUDFLARE_ACCOUNT_ID` and `CLOUDFLARE_API_TOKEN`. Images are saved as `.jpg`, and each result reports how much of the allowance EVA has used that day.
-- **Codex**: install the Codex CLI and run `codex login`.
+- **Codex**: install the Codex CLI and run `codex login`. On Windows, EVA runs it with Codex's `unelevated` sandbox, only for that image, because without a Windows sandbox Codex cannot save files.
 - **Gemini**: set `GEMINI_API_KEY`.
+
+To get a variation of an image, an edit or the same style, name a file in your project: "make a night version of `art/fox.png`". It has to be a PNG, JPG or WebP of up to 4 MiB, and it is sent to the provider you pick. Only Codex and Gemini accept one.
 
 Keep keys in your environment, never in the repo. To choose which providers are offered and in what order:
 
@@ -86,7 +90,7 @@ claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__g
 node benchmarks/run.mjs
 ```
 
-The site ([joaquinfeola.github.io/eva](https://joaquinfeola.github.io/eva/)) is built from this README, `changelog/` and `benchmarks/`. To build and preview it locally, then open `site/dist/index.html`:
+The site ([joaquinfeola.github.io/eva](https://joaquinfeola.github.io/eva/)) is in English and Spanish, built from this README, `changelog/`, `benchmarks/` and their Spanish versions (`README.es.md`, `changelog/es/`, `benchmarks/README.es.md`). The site's own text is in `site/i18n.mjs`. To build and preview it locally, then open `site/dist/index.html`:
 
 ```bash
 node --test site/build.test.mjs
@@ -95,7 +99,7 @@ node site/build.mjs
 
 The mod is in [plugins/eva/hooks/register.tsx](plugins/eva/hooks/register.tsx). [AGENTS.md](AGENTS.md) has the layout and conventions. The project docs in `.eva/` are in Spanish.
 
-To release, bump `version` in `plugins/eva/.claude-plugin/plugin.json` and add `changelog/<version>.md`. A push to `main` runs the tests and, if they pass, publishes the release and the site. Past versions are in [Releases](https://github.com/JoaquinFeola/eva/releases).
+To release, bump `version` in `plugins/eva/.claude-plugin/plugin.json` and add `changelog/<version>.md`, with its Spanish version in `changelog/es/`. A push to `main` runs the tests and, if they pass, publishes the release and the site. Past versions are in [Releases](https://github.com/JoaquinFeola/eva/releases).
 
 ## License
 

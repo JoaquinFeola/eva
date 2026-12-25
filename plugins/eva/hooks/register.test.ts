@@ -639,7 +639,7 @@ test('/eva clean survives invalid JSON', async ($, on) => {
 const KEY = 'AIza-secret-key-123'
 
 // Env for generate_image: a project with a package.json, scripted process.run, env and platform.
-const imageEnv = (on: On, opts: { eva?: unknown; key?: string; codex?: 'ok' | 'out' | 'missing'; codexSaves?: boolean; project?: boolean; gemini?: string; cf?: { id?: string; token?: string; body?: string }; wrangler?: { stdout: string; exitCode?: number }; accounts?: string; platform?: string; existing?: string[] }) => {
+const imageEnv = (on: On, opts: { eva?: unknown; key?: string; codex?: 'ok' | 'out' | 'missing'; codexSaves?: boolean; project?: boolean; gemini?: string; cf?: { id?: string; token?: string; body?: string }; wrangler?: { stdout: string; exitCode?: number }; accounts?: string; platform?: string; existing?: string[]; refSize?: number }) => {
   const files: Record<string, string> = opts.project === false ? {} : { 'package.json': '{}' }
   if (opts.eva !== undefined) {
     files['eva.json'] = JSON.stringify(opts.eva)
@@ -662,7 +662,8 @@ const imageEnv = (on: On, opts: { eva?: unknown; key?: string; codex?: 'ok' | 'o
   })
   on('session.cwd', () => ({ value: '/p' }))
   on('fs.exists', (_, e) => (codexSaved && rel(e.path) === 'art/a.png' ? { value: true } : hooks.exists(_, e)))
-  on('fs.read', hooks.read)
+  on('fs.read', (_, e) => (e.as === 'bytes' ? ({ value: { base64: 'UkVG' } } as never) : hooks.read(_, e)))
+  on('fs.stat', () => ({ value: { size: opts.refSize ?? 1024 } }) as never)
   on('fs.write', (_, e) => {
     writes.push({ path: rel(e.path), base64: e.base64 })
 
@@ -1078,3 +1079,69 @@ test('splitNeurons and usageLine', () => {
     'Cloudflare: this image used 57.6 neurons. Today EVA has used 230.4 of 10,000 free neurons (2.3%); it resets at 00:00 UTC. Other Workers AI use on this account is not counted.',
   )
 })
+
+test('generate_image validates the reference image', async ($, on) => {
+  const { runs } = imageEnv(on, { codex: 'ok', existing: ['art/ref.png'] })
+  const run = (extra: Record<string, unknown>) => $.tool.run({ ...IMAGE, provider: 'codex', ...extra } as never)
+
+  for (const reference of ['/etc/a.png', '../a.png', 'art/ref.gif', 3]) {
+    expect(await run({ reference })).toMatchObject({ deny: expect.stringContaining('reference') })
+  }
+  expect(await run({ reference: 'art/missing.png' })).toMatchObject({ deny: expect.stringContaining('does not exist') })
+  expect(runs).toEqual([])
+})
+
+test('a reference over 4 MiB is refused before any provider runs', async ($, on) => {
+  const { runs } = imageEnv(on, { key: KEY, existing: ['art/ref.png'], refSize: 5 * 1024 * 1024 })
+
+  expect(await $.tool.run({ ...IMAGE, provider: 'gemini', reference: 'art/ref.png' } as never)).toMatchObject({ deny: expect.stringContaining('over 4 MiB') })
+  expect(runs.some(one => one.argv[0] === 'curl.exe')).toBe(false)
+})
+
+test('with a reference the options leave out Cloudflare, and Cloudflare is refused', async ($, on) => {
+  const { runs } = imageEnv(on, { codex: 'ok', key: KEY, cf: { id: 'a'.repeat(32), token: 't' }, existing: ['art/ref.png'] })
+
+  const { result: options } = (await $.tool.run({ ...IMAGE, reference: 'art/ref.png' } as never)) as { result?: string }
+  expect(options).toContain('provider "gemini"')
+  expect(options).toContain('provider "codex"')
+  expect(options).not.toContain('provider "cloudflare"')
+  expect(options).toContain('take a reference image')
+
+  const { result } = (await $.tool.run({ ...IMAGE, provider: 'cloudflare', reference: 'art/ref.png' } as never)) as { result?: string }
+  expect(result).toContain('cannot start from a reference image')
+  expect(runs.some(one => one.argv[0] === 'curl.exe')).toBe(false)
+})
+
+test('Gemini sends the reference before the prompt', async ($, on) => {
+  const { runs } = imageEnv(on, { key: KEY, gemini: GEMINI_IMAGE, existing: ['art/ref.webp'] })
+
+  const { result } = (await $.tool.run({ ...IMAGE, provider: 'gemini', reference: 'art/ref.webp' } as never)) as { result?: string }
+
+  expect(result).toContain('Saved art/a.png with gemini.')
+  const stdin = runs.find(one => one.argv[0] === 'curl.exe')?.stdin ?? ''
+  expect(stdin).toContain('{\\"type\\":\\"image\\",\\"data\\":\\"UkVG\\",\\"mime_type\\":\\"image/webp\\"},{\\"type\\":\\"text\\"')
+})
+
+test('Codex gets the reference with --image before its other flags', async ($, on) => {
+  const { runs } = imageEnv(on, { codex: 'ok', codexSaves: true, existing: ['art/ref.png'] })
+
+  await $.tool.run({ ...IMAGE, provider: 'codex', reference: 'art/ref.png' } as never)
+
+  const exec = runs.find(one => one.argv[1] === 'exec')?.argv ?? []
+  const root = exec[exec.indexOf('-C') + 1]
+  expect(root).toContain('/p')
+  expect(exec.slice(0, 5)).toEqual(['codex', 'exec', '--image', `${root}/art/ref.png`, '--skip-git-repo-check'])
+  expect(exec.at(-1)).toContain('Start from the attached image (art/ref.png)')
+})
+
+for (const platform of ['windows', 'linux']) {
+  test(`Codex on ${platform} ${platform === 'windows' ? 'turns on' : 'leaves out'} the Windows sandbox and stays in workspace-write`, async ($, on) => {
+    const { runs } = imageEnv(on, { codex: 'ok', codexSaves: true, platform })
+
+    await $.tool.run({ ...IMAGE, provider: 'codex' } as never)
+
+    const exec = runs.find(one => one.argv[1] === 'exec')?.argv ?? []
+    expect(exec.includes('windows.sandbox=unelevated')).toBe(platform === 'windows')
+    expect(exec[exec.indexOf('--sandbox') + 1]).toBe('workspace-write')
+  })
+}

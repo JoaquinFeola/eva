@@ -1,5 +1,7 @@
 # Benchmarks
 
+[Español](README.es.md)
+
 Claude with EVA against Claude without it, one file per version: `benchmarks/<version>.json`. The table of each version is also in its changelog.
 
 ```bash

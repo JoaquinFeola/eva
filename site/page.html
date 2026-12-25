@@ -1,24 +1,25 @@
-<!-- Templates for the site. The landing's own text lives here; everything else comes from the repo's files. -->
+<!-- Templates for the site. Their text is in i18n.mjs; everything else comes from the repo's files. -->
 
 <template data-name="shell">
 <!doctype html>
-<html lang="en">
+<html lang="{{lang}}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#0a0e13">
+<meta name="color-scheme" content="light">
+<meta name="theme-color" content="#ffd21f">
 <title>{{title}}</title>
 <meta name="description" content="{{description}}">
-<link rel="stylesheet" href="{{root}}style.css">
+{{alternates}}
+<link rel="stylesheet" href="{{assets}}style.css">
 </head>
 <body>
-<a class="skip" href="#main">Skip to content</a>
+<a class="skip" href="#main">{{skip}}</a>
 <header class="top">
 <div class="wrap top-in">
-<a class="brand" href="{{root}}">EVA</a>
-<nav class="nav" aria-label="Main">{{nav}}</nav>
-<a class="ver" href="{{root}}changelog/">v{{version}}</a>
+<a class="brand" href="{{home}}">EVA</a>
+<nav class="nav" aria-label="{{navLabel}}">{{nav}}</nav>
+<div class="langs">{{langs}}</div>
 </div>
 </header>
 <main id="main" tabindex="-1">
@@ -26,7 +27,7 @@
 </main>
 <footer class="foot">
 <div class="wrap foot-in">
-<p>MIT license · <a href="{{repo}}">GitHub</a> · Built with EVA</p>
+<p>EVA {{version}} · {{license}} · <a href="{{repo}}">GitHub</a> · {{builtWith}}</p>
 </div>
 </footer>
 </body>
@@ -34,105 +35,106 @@
 </template>
 
 <template data-name="home">
-<section class="hero wrap" aria-labelledby="hero-h">
-<h1 id="hero-h">A Claude Code mod that keeps your project's memory between sessions and hands large work to cheaper models.</h1>
-<p class="lead">Install it once. Open a session in your project and EVA asks a single setup question.</p>
-<pre class="install" tabindex="0"><code>claude plugin marketplace add JoaquinFeola/eva
+<section class="hero" aria-labelledby="hero-h">
+<div class="wrap">
+<h1 id="hero-h">{{heroTitle}}</h1>
+<p class="lead">{{heroLead}}</p>
+<div class="install">
+<pre tabindex="0"><code id="install">claude plugin marketplace add JoaquinFeola/eva
 claude plugin install eva@eva</code></pre>
-<p class="small">Needs <a href="https://claude.com/claude-code">Claude Code</a>. Current version {{version}}: <a href="changelog/">changelog</a> · <a href="{{repo}}">GitHub</a></p>
+<button type="button" id="copy" hidden data-done="{{copied}}" data-failed="{{copyFailed}}" aria-live="polite">{{copy}}</button>
+</div>
+<p class="needs">{{heroNeeds}}</p>
+</div>
 </section>
 
-<section class="wrap measure" aria-labelledby="measure-h">
-<h2 id="measure-h">Measured with and without EVA</h2>
-<p class="lead">The same task runs on both sides. Cost is at API prices; on a subscription, read it as how much of your limit it uses. Where EVA costs more, it says so. In every bar pair, the cyan bar is with EVA and the grey one is without.</p>
-{{figures}}
-<h3>Other real sessions</h3>
-<div class="rows">
-{{realRows}}
-</div>
-<h3>Behavior checks</h3>
-<div class="rows">
-{{evalRows}}
-</div>
-<p class="small"><a href="benchmarks/">How it is measured and every number</a></p>
+<section class="wrap block" aria-labelledby="relay-h">
+<h2 id="relay-h">{{relayTitle}}</h2>
+<p class="intro">{{relayLead}}</p>
+<ol class="relay">
+<li>
+<h3>{{relayFirst}}</h3>
+<p>{{relayFirstText}}</p>
+</li>
+<li>
+<h3>{{relayFile}}</h3>
+<pre class="state" tabindex="0">{{relayFileText}}</pre>
+<p class="quiet">{{relayFileNote}}</p>
+</li>
+<li>
+<p class="cut"><code>/clear</code></p>
+<h3>{{relaySecond}}</h3>
+<p>{{relaySecondText}}</p>
+</li>
+</ol>
+<h3 class="steps-h">{{relaySteps}}</h3>
+<dl class="steps">
+{{stepRows}}
+</dl>
 </section>
 
-<section class="wrap does" aria-labelledby="does-h">
-<h2 id="does-h">What it does</h2>
-<ul class="does-list">
-<li>
-<h3>Memory</h3>
-<p>Keeps the state, decisions, glossary and specs in <code>.eva/</code> and saves a checkpoint on every turn.</p>
-<p class="you">You can <code>/clear</code> or close the session and the next one knows where the work stands.</p>
-</li>
-<li>
-<h3>Delegation</h3>
-<p><code>eva:reader</code> (Haiku) searches and reads. <code>eva:implementer</code> (Sonnet) writes the large changes. The main model decides, makes the small edits and reviews.</p>
-<p class="you">Large tasks use less of the main model's share of your limit.</p>
-</li>
-<li>
-<h3>Context limit</h3>
-<p>Each project sets the size at which the conversation is compacted: 350k tokens by default, 200k at minimum.</p>
-<p class="you">You change it with <code>/eva limit 300k</code>.</p>
-</li>
-<li>
-<h3>Meters</h3>
-<p>Context, 5-hour usage, weekly usage and cache, above the prompt and in the status line.</p>
-<p class="you">You see what a long session costs before the limit stops it.</p>
-</li>
-<li>
-<h3>Skills</h3>
-<p><code>eva:product</code> before planning, <code>eva:design</code> before interface work, <code>eva:copy</code> before text people read. They load only when the task needs them.</p>
-<p class="you">New screens come with their empty, loading and error states.</p>
-</li>
-<li>
-<h3>Images</h3>
-<p><code>generate_image</code> works with Cloudflare, Codex or Gemini. Claude can also draw an image as SVG or code.</p>
-<p class="you">EVA asks who makes each image before making it.</p>
-</li>
+<section class="wrap block" aria-labelledby="cost-h">
+<h2 id="cost-h">{{costTitle}}</h2>
+<p class="intro">{{costLead}}</p>
+<ul class="cases">
+{{cases}}
 </ul>
+<p class="after">{{evals}} <a href="benchmarks/">{{costLink}}</a></p>
 </section>
 
-<section class="wrap latest" aria-labelledby="latest-h">
-<h2 id="latest-h">Latest changes</h2>
-<ul class="latest-list">
+<section class="wrap block" aria-labelledby="does-h">
+<h2 id="does-h">{{doesTitle}}</h2>
+<dl class="does">
+<div><dt>{{doesMemory}}</dt><dd>{{doesMemoryText}}</dd></div>
+<div><dt>{{doesDelegation}}</dt><dd>{{doesDelegationText}}</dd></div>
+<div><dt>{{doesLimit}}</dt><dd>{{doesLimitText}}</dd></div>
+<div><dt>{{doesMeters}}</dt><dd>{{doesMetersText}}</dd></div>
+<div><dt>{{doesSkills}}</dt><dd>{{doesSkillsText}}</dd></div>
+<div><dt>{{doesImages}}</dt><dd>{{doesImagesText}}</dd></div>
+</dl>
+<p class="after"><a href="docs/">{{doesLink}}</a></p>
+</section>
+
+<section class="wrap block" aria-labelledby="latest-h">
+<h2 id="latest-h">{{latestTitle}}</h2>
+<ul class="latest">
 {{latest}}
 </ul>
-<p class="small"><a href="changelog/">All versions</a></p>
+<p class="after"><a href="changelog/">{{latestLink}}</a></p>
 </section>
+<script>
+(function () {
+  var button = document.getElementById('copy')
+  if (!navigator.clipboard) return
+  var label = button.textContent
+  button.hidden = false
+  button.addEventListener('click', function () {
+    navigator.clipboard.writeText(document.getElementById('install').textContent).then(
+      function () { button.textContent = button.dataset.done },
+      function () { button.textContent = button.dataset.failed }
+    ).then(function () { setTimeout(function () { button.textContent = label }, 2000) })
+  })
+})()
+</script>
 </template>
 
-<template data-name="figure">
-<article class="figure" aria-labelledby="fig-{{name}}">
-<h3 id="fig-{{name}}"><span class="mono">{{name}}</span> <span class="v">v{{version}}</span></h3>
-<p class="desc">{{description}}</p>
-<div class="pair">
-<div class="side side-with"><p class="big">{{withCost}}</p><p class="label">with EVA · score {{withScore}}</p></div>
-<div class="side side-without"><p class="big">{{withoutCost}}</p><p class="label">without · score {{withoutScore}}</p></div>
+<template data-name="case">
+<li class="case">
+<div class="case-head">
+<h3>{{title}}</h3>
+<p class="quiet">{{score}}</p>
 </div>
-{{bars}}
-<p class="note">{{note}}</p>
-</article>
-</template>
-
-<template data-name="row">
-<div class="row">
-<p class="row-name"><span class="mono">{{name}}</span> <span class="v">v{{version}}</span></p>
+<div class="case-data">
 {{description}}
-<div class="row-data">
-{{bars}}
-<p class="row-nums"><span class="n-with">{{withCost}}</span> with EVA, score {{withScore}} · <span class="n-without">{{withoutCost}}</span> without, score {{withoutScore}}</p>
-</div>
+<dl class="bars">
+<div><dt>{{withEva}}</dt><dd><span class="bar with" style="--w:{{withWidth}}"></span><span class="num">{{withCost}}</span></dd></div>
+<div><dt>{{without}}</dt><dd><span class="bar" style="--w:{{withoutWidth}}"></span><span class="num">{{withoutCost}}</span></dd></div>
+</dl>
 {{note}}
 {{meta}}
 </div>
-</template>
-
-<template data-name="notes">
-resume | In a new session, asking where things stand cost {with.costUsd} with EVA and {without.costUsd} without, at the same score. The session before it, not counted here, cost {with.setupCostUsd} and {without.setupCostUsd}.
-large | The same score at about the same total cost ({with.costUsd} against {without.costUsd}). With EVA, Sonnet writes most of the code, so the main model uses less of your limit.
-feature | EVA costs more here ({with.costUsd} against {without.costUsd}). It writes tests for the new code without being asked, and the score does not count them.
-screen-with-states | EVA costs more here ({with.costUsd} against {without.costUsd}) because it takes more steps. The score is {with.score} against {without.score}.
+<p class="diff">{{diff}}</p>
+</li>
 </template>
 
 <template data-name="docs">
@@ -146,28 +148,28 @@ screen-with-states | EVA costs more here ({with.costUsd} against {without.costUs
 
 <template data-name="changelog">
 <div class="wrap layout">
-<nav class="toc" aria-label="Versions"><ul class="versions">{{versions}}</ul></nav>
+<nav class="toc" aria-label="{{versions}}"><ul>{{versionLinks}}</ul></nav>
 <div class="prose">
-<h1>Changelog</h1>
+<h1>{{changelogHeading}}</h1>
 {{entries}}
 </div>
 </div>
 </template>
 
 <template data-name="benchmarks">
-<div class="wrap layout single">
+<div class="wrap inner">
+<h1>{{benchmarksHeading}}</h1>
+<p class="intro">{{benchmarksLead}}</p>
+<h2 id="results-real">{{realHeading}}</h2>
+<ul class="cases">
+{{realCases}}
+</ul>
+<h2 id="results-eval">{{evalHeading}}</h2>
+<ul class="cases">
+{{evalCases}}
+</ul>
 <div class="prose">
-<h1>Benchmarks</h1>
-<p>The latest result of each case, with the version it comes from. Bars compare cost: the cyan one is with EVA.</p>
-<h2 id="results-real">Real sessions</h2>
-<div class="rows">
-{{realRows}}
-</div>
-<h2 id="results-eval">Behavior checks</h2>
-<div class="rows">
-{{evalRows}}
-</div>
-<h2 id="how">How it is measured</h2>
+<h2 id="how">{{howHeading}}</h2>
 {{body}}
 </div>
 </div>

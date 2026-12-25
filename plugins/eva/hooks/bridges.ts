@@ -29,25 +29,40 @@ export function geminiModel(value: unknown): string {
   return typeof value === 'string' && /^[\w.-]+$/.test(value) ? value : DEFAULT_GEMINI_MODEL
 }
 
-// Why `out` cannot be used, or undefined when it is a relative image path inside the project.
-export function outProblem(out: string): string | undefined {
+// Why an image path (`out` or `reference`) cannot be used, or undefined when it is a relative image path inside the project.
+export function outProblem(out: string, field = 'out'): string | undefined {
   const path = out.replace(/\\/g, '/')
   if (path.trim() === '' || /^([a-zA-Z]:|\/)/.test(path)) {
-    return 'out must be a relative path inside the project.'
+    return `${field} must be a relative path inside the project.`
   }
   if (path.split('/').includes('..')) {
-    return 'out cannot contain "..".'
+    return `${field} cannot contain "..".`
   }
   const name = path.split('/').pop()?.toLowerCase() ?? ''
   if (!IMAGE_EXTENSIONS.some(ext => name.endsWith(ext) && name.length > ext.length)) {
-    return `out must end in ${IMAGE_EXTENSIONS.join(', ')}.`
+    return `${field} must end in ${IMAGE_EXTENSIONS.join(', ')}.`
   }
 
   return undefined
 }
 
-export function codexInstruction(prompt: string, out: string): string {
-  return `Use your image generation tool to create this image: ${prompt}. Save it as ${out} (PNG). Do not create or change any other file. Reply with only the saved path.`
+// Providers that can start from a reference image. FLUX.1 schnell on Workers AI is text to image only.
+export const REFERENCE_PROVIDERS: readonly ImageProvider[] = ['codex', 'gemini']
+// $.fs.read answers at most 4 MiB in one call.
+export const REFERENCE_MAX_BYTES = 4 * 1024 * 1024
+
+export function imageMime(path: string): string {
+  const name = path.toLowerCase()
+
+  return name.endsWith('.png') ? 'image/png' : name.endsWith('.webp') ? 'image/webp' : 'image/jpeg'
+}
+
+export type Reference = { path: string; base64: string; mime: string }
+
+export function codexInstruction(prompt: string, out: string, reference?: string): string {
+  const start = reference === undefined ? '' : `Start from the attached image (${reference}) as the reference and keep what the request does not change. `
+
+  return `${start}Use your image generation tool to create this image: ${prompt}. Save it as ${out} (PNG). Do not create or change any other file. Reply with only the saved path.`
 }
 
 export const lastLines = (text: string, count = 3) => text.split(/\r?\n/).map(line => line.trim()).filter(line => line !== '').slice(-count).join('\n')
@@ -56,11 +71,12 @@ const quote = (text: string) => `"${text.replace(/\\/g, '\\\\').replace(/"/g, '\
 
 // A curl config file (read with `-K -` from stdin) holding the URL, the body and the key,
 // so none of them reach argv. Null when the key could break out of its line.
-export function geminiCurlConfig(key: string, model: string, prompt: string): string | null {
+export function geminiCurlConfig(key: string, model: string, prompt: string, reference?: Reference): string | null {
   if (/[\x00-\x1f"\\]/.test(key)) {
     return null
   }
-  const body = JSON.stringify({ model, input: [{ type: 'text', text: prompt }] })
+  const image = reference === undefined ? [] : [{ type: 'image', data: reference.base64, mime_type: reference.mime }]
+  const body = JSON.stringify({ model, input: [...image, { type: 'text', text: prompt }] })
 
   return [
     `url = ${quote(GEMINI_URL)}`,

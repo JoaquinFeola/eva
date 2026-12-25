@@ -1,9 +1,11 @@
 // Builds site/dist from the repo's own files. No dependencies, no network.
-import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync, readdirSync } from 'node:fs'
+import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
+import { LANGS, TEXT } from './i18n.mjs'
 
 const REPO = 'https://github.com/JoaquinFeola/eva'
+const SITE = 'https://joaquinfeola.github.io/eva/'
 
 export function compareVersions(a, b) {
   const pa = String(a).split('.').map(Number)
@@ -31,7 +33,7 @@ export function escapeHtml(s) {
 }
 
 export function slugify(s) {
-  return s.toLowerCase().replace(/`/g, '').replace(/[^a-z0-9. -]+/g, '').trim().replace(/\s+/g, '-')
+  return s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/`/g, '').replace(/[^a-z0-9. -]+/g, '').trim().replace(/\s+/g, '-')
 }
 
 // Relative links in a repo document point to files of the repo: send them to GitHub.
@@ -119,7 +121,7 @@ export function renderMarkdown(md, opts = {}) {
       while (i < lines.length && lines[i].trim().startsWith('|')) rows.push(splitRow(lines[i++]))
       const th = head.some(Boolean) ? `<thead><tr>${head.map((c) => `<th scope="col">${inline(c)}</th>`).join('')}</tr></thead>` : ''
       const tb = rows.map((r) => `<tr>${r.map((c) => `<td>${inline(c)}</td>`).join('')}</tr>`).join('')
-      out.push(`<div class="table-scroll" tabindex="0" role="region" aria-label="Table">\n<table>${th}<tbody>${tb}</tbody></table>\n</div>`)
+      out.push(`<div class="table-scroll" tabindex="0" role="region" aria-label="${escapeHtml(opts.tableLabel || 'Table')}">\n<table>${th}<tbody>${tb}</tbody></table>\n</div>`)
       continue
     }
 
@@ -183,7 +185,7 @@ export function latestResults(files) {
   return [...byName.values()]
 }
 
-export const money = (n) => `$${n.toFixed(2)}`
+export const money = (n, lang = 'en') => (lang === 'es' ? `US$ ${n.toFixed(2).replace('.', ',')}` : `$${n.toFixed(2)}`)
 export const percent = (n) => `${Math.round(n * 100)}%`
 
 // ---------- reading ----------
@@ -254,83 +256,99 @@ export function fill(tpl, data, file = 'template') {
   })
 }
 
+// "{a} with EVA" in a site text becomes the value.
+const put = (text, data) => text.replace(/\{(\w+)\}/g, (_, k) => data[k])
+
 export function parseTemplates(text) {
   const t = {}
   for (const m of text.matchAll(/<template data-name="([\w-]+)">\n?([\s\S]*?)<\/template>/g)) t[m[1]] = m[2]
   return t
 }
 
-function parseNotes(text) {
-  const notes = {}
-  for (const line of text.split('\n')) {
-    const m = /^([\w-]+)\s*\|\s*(.+)$/.exec(line.trim())
-    if (m) notes[m[1]] = m[2]
-  }
-  return notes
-}
-
 // "{with.costUsd}" in a note becomes the value from the data.
-export function fillNote(note, c) {
+export function fillNote(note, c, lang = 'en') {
   return note.replace(/\{(with|without)\.(\w+)\}/g, (_, side, field) => {
     const v = c[side]?.[field]
     if (!isNum(v)) throw new Error(`note for "${c.name}" needs ${side}.${field}`)
-    return field === 'score' ? percent(v) : /usd/i.test(field) ? money(v) : String(v)
+    return field === 'score' ? percent(v) : /usd/i.test(field) ? money(v, lang) : String(v)
   })
 }
 
-const seconds = (n) => `${Math.round(n)} s`
-const num1 = (n) => String(Math.round(n * 10) / 10)
-
-function bars(c) {
-  const max = Math.max(c.with.costUsd, c.without.costUsd) || 1
-  const w = (v) => Math.max(1, Math.round((v / max) * 100))
-  return `<div class="bars" aria-hidden="true"><span class="bar bar-with" style="width:${w(c.with.costUsd)}%"></span><span class="bar bar-without" style="width:${w(c.without.costUsd)}%"></span></div>`
+// Difference in cost with EVA against without: "−67%", "+44%".
+export function difference(c) {
+  const d = Math.round((c.with.costUsd / c.without.costUsd - 1) * 100)
+  return d === 0 ? '0%' : `${d < 0 ? '−' : '+'}${Math.abs(d)}%`
 }
 
-function figure(c, note, tpls) {
-  return fill(tpls.figure, {
-    name: escapeHtml(c.name),
-    description: escapeHtml(c.description || ''),
-    withCost: money(c.with.costUsd),
-    withoutCost: money(c.without.costUsd),
-    withScore: percent(c.with.score),
-    withoutScore: percent(c.without.score),
-    bars: bars(c),
-    note: note ? escapeHtml(fillNote(note, c)) : '',
-    version: escapeHtml(c.version),
-  }, 'page.html figure')
+const byDifference = (a, b) => a.with.costUsd / a.without.costUsd - b.with.costUsd / b.without.costUsd
+
+function num1(n, lang) {
+  const s = String(Math.round(n * 10) / 10)
+  return lang === 'es' ? s.replace('.', ',') : s
 }
 
-function row(c, note, tpls, detail) {
-  const meta = detail
-    ? `<p class="meta">${escapeHtml(`${c.kind || 'case'} · ${c.runs ?? '?'} runs · ${c.model ?? '?'} · ${c.date ?? ''}`)}<br>${escapeHtml(`Turns ${num1(c.with.turns)} vs ${num1(c.without.turns)} · Time ${seconds(c.with.seconds)} vs ${seconds(c.without.seconds)}`)}</p>`
-    : ''
-  return fill(tpls.row, {
-    name: escapeHtml(c.name),
-    description: detail ? `<p class="desc">${escapeHtml(c.description || '')}</p>` : '',
-    withCost: money(c.with.costUsd),
-    withoutCost: money(c.without.costUsd),
-    withScore: percent(c.with.score),
-    withoutScore: percent(c.without.score),
-    bars: bars(c),
-    note: note ? `<p class="note">${escapeHtml(fillNote(note, c))}</p>` : '',
-    meta,
-    version: escapeHtml(c.version),
-  }, 'page.html row')
+// The bars of a list share one scale, so they can be compared between cases.
+function cases(list, tpls, lang, detail) {
+  const { ui, cases: names, notes } = TEXT[lang]
+  const max = Math.max(...list.flatMap((c) => [c.with.costUsd, c.without.costUsd]))
+  const width = (v) => (v / max).toFixed(3)
+  return [...list].sort(byDifference).map((c) => {
+    const text = names[c.name]
+    if (!text) throw new Error(`site/i18n.mjs: "${lang}" has no title for the case "${c.name}"`)
+    const [a, b] = [percent(c.with.score), percent(c.without.score)]
+    const note = notes[c.name]
+    const meta = detail ? [
+      [c.version && `EVA ${c.version}`, c.runs && `${c.runs} ${ui.runs}`, c.model, c.date].filter(Boolean).join(' · '),
+      isNum(c.with.turns) && isNum(c.without.turns) && put(ui.turnsMeta, { a: num1(c.with.turns, lang), b: num1(c.without.turns, lang) }),
+      isNum(c.with.seconds) && isNum(c.without.seconds) && put(ui.timeMeta, { a: Math.round(c.with.seconds), b: Math.round(c.without.seconds) }),
+    ].filter(Boolean) : []
+    return fill(tpls.case, {
+      ...ui,
+      title: escapeHtml(text.title),
+      description: detail ? `<p>${escapeHtml(text.description || c.description || '')}</p>` : '',
+      score: a === b ? put(ui.sameScore, { a }) : put(ui.otherScore, { a, b }),
+      withCost: money(c.with.costUsd, lang),
+      withoutCost: money(c.without.costUsd, lang),
+      withWidth: width(c.with.costUsd),
+      withoutWidth: width(c.without.costUsd),
+      diff: difference(c),
+      note: note ? `<p>${escapeHtml(fillNote(note, c, lang))}</p>` : '',
+      meta: meta.length ? `<p>${meta.map(escapeHtml).join('<br>')}</p>` : '',
+    }, 'page.html case')
+  }).join('\n')
+}
+
+// One mark per step the conversation took; the last one is cut when the average is not whole.
+function stepRow(c, side, label, lang) {
+  const { ui } = TEXT[lang]
+  const n = c[side].turns
+  const ticks = Array.from({ length: Math.ceil(n) }, (_, i) => `<span class="tick"${n - i < 1 ? ` style="width:calc(var(--s-4) * ${(n - i).toFixed(1)})"` : ''}></span>`).join('')
+  return `<div class="${side}"><dt>${label}</dt><dd><span class="ticks" aria-hidden="true">${ticks}</span><span><strong>${num1(n, lang)} ${n === 1 ? ui.step : ui.steps}</strong>, ${Math.round(c[side].seconds)} s, ${money(c[side].costUsd, lang)}</span></dd></div>`
 }
 
 // ---------- pages ----------
 
 const NAV = [
-  ['', 'Home'],
-  ['docs/', 'Docs'],
-  ['changelog/', 'Changelog'],
-  ['benchmarks/', 'Benchmarks'],
+  ['', 'navHome'],
+  ['docs/', 'navDocs'],
+  ['changelog/', 'navChangelog'],
+  ['benchmarks/', 'navBenchmarks'],
 ]
+const LANG_NAMES = { en: 'English', es: 'Español' }
+const langDir = (lang) => (lang === 'en' ? '' : `${lang}/`)
+const up = (dir) => '../'.repeat(dir.split('/').length - 1)
 
-function page(shell, { title, description, root, current, main, version }) {
-  const nav = NAV.map(([href, label]) => `<a href="${root}${href}"${href === current ? ' aria-current="page"' : ''}>${label}</a>`).join('')
-  return fill(shell, { title: escapeHtml(title), description: escapeHtml(description), root, nav, main, version: escapeHtml(version), repo: REPO }, 'page.html shell')
+function page(shell, { lang, dir, title, description, main, version }) {
+  const { ui } = TEXT[lang]
+  const home = up(dir) || './'
+  const assets = up(langDir(lang) + dir)
+  const nav = NAV.map(([href, key]) => `<a href="${href === '' ? home : up(dir) + href}"${href === dir ? ' aria-current="page"' : ''}>${ui[key]}</a>`).join('')
+  const langs = LANGS.map((l) => (l === lang
+    ? `<span lang="${l}">${LANG_NAMES[l]}</span>`
+    : `<a href="${assets + langDir(l) + dir || './'}" hreflang="${l}" lang="${l}">${LANG_NAMES[l]}</a>`)).join('')
+  const alternates = [...LANGS.map((l) => [l, l]), ['x-default', 'en']]
+    .map(([code, l]) => `<link rel="alternate" hreflang="${code}" href="${SITE}${langDir(l)}${dir}">`).join('\n')
+  return fill(shell, { ...ui, lang, title: escapeHtml(title), description: escapeHtml(description), home, assets, nav, langs, alternates, main, version: escapeHtml(version), repo: REPO }, 'page.html shell')
 }
 
 function tocHtml(headings, label) {
@@ -338,13 +356,14 @@ function tocHtml(headings, label) {
   return items ? `<nav class="toc" aria-label="${label}"><ul>${items}</ul></nav>` : ''
 }
 
+// The link to the other language is for GitHub: the site has its own.
+const dropLangLink = (md) => md.replace(/^\[(English|Español)\]\([^)]*\)\n+/m, '')
+
 export function build({ repoRoot, outDir, templateFile, cssFile }) {
-  const tplFile = templateFile
-  const tpls = withFile(tplFile, () => parseTemplates(read(tplFile)))
-  for (const k of ['shell', 'home', 'figure', 'row', 'notes', 'docs', 'changelog', 'benchmarks']) {
-    if (!tpls[k]) throw new Error(`${tplFile}: missing <template data-name="${k}">`)
+  const tpls = withFile(templateFile, () => parseTemplates(read(templateFile)))
+  for (const k of ['shell', 'home', 'case', 'docs', 'changelog', 'benchmarks']) {
+    if (!tpls[k]) throw new Error(`${templateFile}: missing <template data-name="${k}">`)
   }
-  const notes = parseNotes(tpls.notes)
 
   const pluginFile = path.join(repoRoot, 'plugins/eva/.claude-plugin/plugin.json')
   const version = withFile(pluginFile, () => {
@@ -353,79 +372,57 @@ export function build({ repoRoot, outDir, templateFile, cssFile }) {
     return v
   })
   const changelog = loadChangelog(path.join(repoRoot, 'changelog'))
+  const translated = { es: new Map(loadChangelog(path.join(repoRoot, 'changelog/es')).map((e) => [e.version, e])) }
   const results = latestResults(loadBenchmarks(path.join(repoRoot, 'benchmarks')))
-  const readmeFile = path.join(repoRoot, 'README.md')
-  const benchReadmeFile = path.join(repoRoot, 'benchmarks/README.md')
-  const readme = read(readmeFile)
-  const benchReadme = read(benchReadmeFile)
-
-  const byName = Object.fromEntries(results.map((c) => [c.name, c]))
-  const featured = ['resume', 'large']
-  for (const n of featured) if (!byName[n]) throw new Error(`benchmarks/*.json: no result for the case "${n}"`)
-  const rest = results.filter((c) => !featured.includes(c.name))
-  const group = (kind) => rest.filter((c) => (c.kind || 'real') === kind)
-  const rowsOf = (list) => list.map((c) => row(c, notes[c.name], tpls, false)).join('\n')
-
-  const latest = changelog.slice(0, 3).map((e) => `<li><a href="changelog/#${escapeHtml(e.version)}"><span class="v">${escapeHtml(e.version)}</span> ${escapeHtml(e.title)}</a><p>${renderInline(firstLine(e.body))}</p></li>`).join('\n')
+  const real = results.filter((c) => (c.kind || 'real') === 'real')
+  const evals = results.filter((c) => c.kind === 'eval')
+  const resume = results.find((c) => c.name === 'resume')
+  if (!resume || !isNum(resume.with.turns) || !isNum(resume.without.turns)) throw new Error('benchmarks/*.json: the case "resume" needs a result with turns')
+  // The home page shows the real sessions and the one check with a cost worth explaining.
+  const featured = results.filter((c) => real.includes(c) || TEXT.en.notes[c.name])
 
   const pages = {}
-  const shell = tpls.shell
+  for (const lang of LANGS) {
+    const { ui } = TEXT[lang]
+    const suffix = lang === 'en' ? '' : `.${lang}`
+    const readme = dropLangLink(read(path.join(repoRoot, `README${suffix}.md`)))
+    const benchReadme = dropLangLink(read(path.join(repoRoot, `benchmarks/README${suffix}.md`)))
+    // A version without a translation is shown in English and marked as such.
+    const entriesOf = changelog.map((e) => {
+      const own = lang === 'en' ? e : translated[lang]?.get(e.version)
+      return own ? { ...own, attr: '' } : { ...e, attr: ' lang="en"' }
+    })
+    const add = (dir, title, description, main) => {
+      pages[`${langDir(lang)}${dir}index.html`] = page(tpls.shell, { lang, dir, title, description, main, version })
+    }
 
-  pages['index.html'] = page(shell, {
-    title: 'EVA, a Claude Code mod',
-    description: 'EVA keeps your project memory between sessions and hands large work to cheaper models. Measured with and without it.',
-    root: '',
-    current: '',
-    version,
-    main: fill(tpls.home, {
-      version: escapeHtml(version),
-      figures: featured.map((n) => figure(byName[n], notes[n], tpls)).join('\n'),
-      realRows: rowsOf(group('real')),
-      evalRows: rowsOf(group('eval')),
-      latest,
-      repo: REPO,
-    }, 'page.html home'),
-  })
+    add('', ui.homeTitle, ui.homeDescription, fill(tpls.home, {
+      ...ui,
+      stepRows: [stepRow(resume, 'with', ui.withEva, lang), stepRow(resume, 'without', ui.without, lang)].join('\n'),
+      cases: cases(featured, tpls, lang, false),
+      evals: put(ui.evalsLine, { total: evals.length, more: evals.filter((c) => c.with.costUsd > c.without.costUsd).length }),
+      latest: entriesOf.slice(0, 3).map((e) => `<li${e.attr}><a href="changelog/#${escapeHtml(e.version)}">${escapeHtml(e.version)} ${escapeHtml(e.title)}</a><p>${renderInline(firstLine(e.body))}</p></li>`).join('\n'),
+    }, 'page.html home'))
 
-  const docHeadings = []
-  const docBody = renderMarkdown(readme, { docDir: '', headings: docHeadings })
-  pages['docs/index.html'] = page(shell, {
-    title: 'Docs · EVA',
-    description: 'How to install and use EVA.',
-    root: '../',
-    current: 'docs/',
-    version,
-    main: fill(tpls.docs, { toc: tocHtml(docHeadings, 'On this page'), body: docBody }, 'page.html docs'),
-  })
+    const headings = []
+    const docBody = renderMarkdown(readme, { headings, tableLabel: ui.table })
+    add('docs/', ui.docsTitle, ui.docsDescription, fill(tpls.docs, { toc: tocHtml(headings, ui.onThisPage), body: docBody }, 'page.html docs'))
 
-  const entries = changelog.map((e) => `<article class="release" id="${escapeHtml(e.version)}">
-<header><h2><a href="#${escapeHtml(e.version)}">${escapeHtml(e.version)}</a> <span class="rt">${escapeHtml(e.title)}</span></h2>
-<p class="meta"><time datetime="${escapeHtml(e.date)}">${escapeHtml(e.date)}</time> · <a href="${REPO}/blob/v${escapeHtml(e.version)}/README.md">README at this version</a></p></header>
-${renderMarkdown(e.body, { docDir: 'changelog', idPrefix: e.version, headingOffset: 1 })}
+    const entries = entriesOf.map((e) => `<article class="release" id="${escapeHtml(e.version)}"${e.attr}>
+<h2><a href="#${escapeHtml(e.version)}">${escapeHtml(e.version)}</a> <span class="rt">${escapeHtml(e.title)}</span></h2>
+<p class="quiet"><time datetime="${escapeHtml(e.date)}">${escapeHtml(e.date)}</time> · <a href="${REPO}/blob/v${escapeHtml(e.version)}/README.md">${ui.readmeAt}</a></p>
+${renderMarkdown(e.body, { docDir: 'changelog', idPrefix: e.version, headingOffset: 1, tableLabel: ui.table })}
 </article>`).join('\n')
-  const versionLinks = changelog.map((e) => `<li><a href="#${escapeHtml(e.version)}">${escapeHtml(e.version)}</a></li>`).join('')
-  pages['changelog/index.html'] = page(shell, {
-    title: 'Changelog · EVA',
-    description: 'What changed in each version of EVA.',
-    root: '../',
-    current: 'changelog/',
-    version,
-    main: fill(tpls.changelog, { versions: versionLinks, entries }, 'page.html changelog'),
-  })
+    const versionLinks = changelog.map((e) => `<li><a href="#${escapeHtml(e.version)}">${escapeHtml(e.version)}</a></li>`).join('')
+    add('changelog/', ui.changelogTitle, ui.changelogDescription, fill(tpls.changelog, { ...ui, versionLinks, entries }, 'page.html changelog'))
 
-  const benchBody = renderMarkdown(benchReadme.replace(/^# .*\n/, ''), { docDir: 'benchmarks', headingOffset: 1 })
-  pages['benchmarks/index.html'] = page(shell, {
-    title: 'Benchmarks · EVA',
-    description: 'EVA against Claude without it, latest result of each case.',
-    root: '../',
-    current: 'benchmarks/',
-    version,
-    main: fill(tpls.benchmarks, {
-      realRows: results.filter((c) => (c.kind || 'real') === 'real').map((c) => row(c, notes[c.name], tpls, true)).join('\n'),
-      evalRows: results.filter((c) => c.kind === 'eval').map((c) => row(c, notes[c.name], tpls, true)).join('\n'),
-      body: benchBody,
-    }, 'page.html benchmarks'),
-  })
+    add('benchmarks/', ui.benchmarksTitle, ui.benchmarksDescription, fill(tpls.benchmarks, {
+      ...ui,
+      realCases: cases(real, tpls, lang, true),
+      evalCases: cases(evals, tpls, lang, true),
+      body: renderMarkdown(benchReadme.replace(/^# .*\n/, ''), { docDir: 'benchmarks', headingOffset: 1, tableLabel: ui.table }),
+    }, 'page.html benchmarks'))
+  }
 
   rmSync(outDir, { recursive: true, force: true })
   for (const [name, html] of Object.entries(pages)) {
@@ -435,8 +432,6 @@ ${renderMarkdown(e.body, { docDir: 'changelog', idPrefix: e.version, headingOffs
   }
   writeFileSync(path.join(outDir, '.nojekyll'), '')
   cpSync(cssFile, path.join(outDir, 'style.css'))
-  const images = path.join(repoRoot, 'benchmarks/images')
-  if (existsSync(images)) cpSync(images, path.join(outDir, 'benchmarks/images'), { recursive: true })
   return Object.keys(pages)
 }
 

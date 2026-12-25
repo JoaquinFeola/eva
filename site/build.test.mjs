@@ -1,6 +1,11 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseFrontmatter, renderMarkdown, renderInline, latestResults, compareVersions, resolveLink, firstLine, fillNote, validateBenchmark, fill } from './build.mjs'
+import { parseFrontmatter, renderMarkdown, renderInline, latestResults, compareVersions, resolveLink, firstLine, fillNote, validateBenchmark, fill, money, difference, slugify, build } from './build.mjs'
+import { LANGS, TEXT } from './i18n.mjs'
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import path from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 test('frontmatter', () => {
   const { data, body } = parseFrontmatter('---\nversion: 1.9.1\ndate: 2026-12-14\ntitle: Clean: no hang\n---\n\n## Fixed\n- x\n')
@@ -74,4 +79,53 @@ test('first line, notes and validation', () => {
   assert.throws(() => fillNote('{with.setupCostUsd}', c), /setupCostUsd/)
   assert.throws(() => validateBenchmark({ version: '1.0.0', cases: [{ name: 'a', with: {}, without: side(1) }] }), /"with"/)
   assert.throws(() => fill('{{nope}}', {}), /nope/)
+})
+
+test('amounts, differences and ids in both languages', () => {
+  assert.equal(money(0.086), '$0.09')
+  assert.equal(money(0.086, 'es'), 'US$ 0,09')
+  assert.equal(difference({ with: side(1), without: side(3) }), '−67%')
+  assert.equal(difference({ with: side(3), without: side(2) }), '+50%')
+  assert.equal(difference({ with: side(1), without: side(1) }), '0%')
+  assert.equal(slugify('Instalación y qué hace'), 'instalacion-y-que-hace')
+})
+
+test('every language has the same texts', () => {
+  for (const lang of LANGS) {
+    for (const group of ['ui', 'cases', 'notes']) {
+      assert.deepEqual(Object.keys(TEXT[lang][group]).sort(), Object.keys(TEXT.en[group]).sort(), `${lang}.${group}`)
+    }
+  }
+})
+
+test('the built site has both languages and no broken links', () => {
+  const here = path.dirname(fileURLToPath(import.meta.url))
+  const repoRoot = path.resolve(here, '..')
+  const outDir = mkdtempSync(path.join(tmpdir(), 'eva-site-'))
+  try {
+    const pages = build({ repoRoot, outDir, templateFile: path.join(here, 'page.html'), cssFile: path.join(here, 'style.css') })
+    assert.equal(pages.length, 8)
+    const html = Object.fromEntries(pages.map((p) => [p, readFileSync(path.join(outDir, p), 'utf8')]))
+    for (const [name, text] of Object.entries(html)) {
+      assert.match(text, new RegExp(`<html lang="${name.startsWith('es/') ? 'es' : 'en'}">`))
+      assert.ok(!/\{\{|undefined|NaN/.test(text), `${name}: unfilled value`)
+      const ids = [...text.matchAll(/ id="([^"]+)"/g)].map((m) => m[1])
+      assert.equal(new Set(ids).size, ids.length, `${name}: repeated id`)
+      for (const [, href] of text.matchAll(/(?:href|src)="([^"]+)"/g)) {
+        if (/^https?:/.test(href)) continue
+        const [file, hash] = href.split('#')
+        let target = file === '' ? name : path.posix.join(path.posix.dirname(name), file)
+        if (file !== '' && !path.posix.extname(file)) target = path.posix.join(target, 'index.html')
+        assert.ok(existsSync(path.join(outDir, target)), `${name}: ${href}`)
+        if (hash) assert.ok(html[target].includes(`id="${hash}"`), `${name}: ${href}`)
+      }
+    }
+  } finally {
+    rmSync(outDir, { recursive: true, force: true })
+  }
+})
+
+test('Spanish changelogs match a version', () => {
+  const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../changelog')
+  for (const file of readdirSync(path.join(dir, 'es'))) assert.ok(existsSync(path.join(dir, file)), file)
 })
