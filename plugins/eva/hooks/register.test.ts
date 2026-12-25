@@ -2,7 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import { CATALOG, STACK_IDS, cacheLeft, detectStack, missingMcps, missingPlugins, cloudflareAccountsConfig, parseCloudflare, parseCloudflareAccounts, parseGemini, parseTokens, parseWranglerToken, splitNeurons, usageLine, cloudflareCurlConfig, statusLine, toMeters, until } from './register'
-import { parseScreenAnswer, screenReport } from './screen'
+import { CHECK_HEADER, CHECK_NOTICE, checkAnswer, isScreenFile, parseScreenAnswer, screenReport } from './screen'
 
 const COMPOSE = {
   model: 'claude-opus-5-5',
@@ -1213,6 +1213,130 @@ test('two checks at once open one browser at a time', async ($, on) => {
 
   expect(most).toBe(1)
 })
+
+// A request, step by step: what the user answers, what is edited, what is checked, and the line under the answer.
+const QUESTION = { question: '¿La verifico al terminar?', header: CHECK_HEADER, multiSelect: false, options: [{ label: 'Sí', description: '' }, { label: 'No', description: '' }] }
+const request = ($: any, on: On) => {
+  let answer = 'Sí'
+  let isOk = true
+  let isEditDenied = false
+  on('session.cwd', () => ({ value: '/p' }))
+  on('fs.exists', () => ({ value: false }))
+  on('fs.list', () => ({ value: [] }) as never)
+  on('prompt.submit', (_, e) => ({ text: e.text }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  on('tool.call', (_, e) => {
+    if (e.tool === 'AskUserQuestion') {
+      return { result: { questions: [QUESTION], answers: { [QUESTION.question]: answer } } } as never
+    }
+
+    return (isEditDenied ? { deny: 'no' } : { result: {} }) as never
+  })
+  on('process.run', () => ({ value: { exitCode: 0, stdout: JSON.stringify(isOk ? { ok: true, screens: [SHOT('ideal', 375)], problems: [], unchecked: [] } : { ok: false, reason: 'x' }), stderr: '' } }) as never)
+
+  return {
+    say: (text: string) => $.prompt.submit({ text, wait: true, origin: { kind: 'composer' } }),
+    start: () => $.turn.start({ text: 'x', turnId: 't' }),
+    ask: (label: string) => {
+      answer = label
+
+      return $.tool.call({ tool: 'AskUserQuestion', questions: [QUESTION] })
+    },
+    edit: (path: string, isDenied = false) => {
+      isEditDenied = isDenied
+
+      return $.tool.call({ tool: 'Write', file_path: path, content: 'x' })
+    },
+    check: (ok = true) => {
+      isOk = ok
+
+      return $.tool.run(SCREEN)
+    },
+    end: async (more = {}) => (await $.turn.complete({ answer: 'Listo', turnId: 't', reason: 'answer', durationMs: 1, ...more })).text,
+  }
+}
+
+test('a wanted check that is missing or old shows a line under the answer', async ($, on) => {
+  const one = request($, on)
+  await one.say('build the invoices screen')
+  await one.start()
+  await one.ask('Sí')
+  expect(await one.end()).toBe('Listo')
+
+  await one.edit('/p/src/Invoices.tsx')
+  expect(await one.end()).toBe(CHECK_NOTICE)
+  expect(await one.end({ agentId: 'a1' })).toBe('Listo')
+  expect(await one.end({ reason: 'aborted' })).toBe('Listo')
+
+  await one.check(false)
+  expect(await one.end()).toBe(CHECK_NOTICE)
+  await one.check()
+  expect(await one.end()).toBe('Listo')
+
+  await one.edit('/p/src/server.ts')
+  await one.edit('/p/src/Invoices.tsx', true)
+  expect(await one.end()).toBe('Listo')
+  await one.edit('/p/src/app.css')
+  expect(await one.end()).toBe(CHECK_NOTICE)
+
+  // The answer was for that request.
+  await one.say('now the clients screen')
+  await one.edit('/p/src/Clients.tsx')
+  expect(await one.end()).toBe('Listo')
+})
+
+test('no line when the user said no, or was not asked', async ($, on) => {
+  const one = request($, on)
+  await one.say('build it')
+  await one.edit('/p/index.html')
+  expect(await one.end()).toBe('Listo')
+  await one.ask('No')
+  expect(await one.end()).toBe('Listo')
+})
+
+test('a message sent while Claude works keeps the answer, and calling the tool counts as wanting it', async ($, on) => {
+  const one = request($, on)
+  await one.say('build it')
+  await one.start()
+  await one.ask('Sí')
+  await one.say('in blue')
+  await one.edit('/p/index.html')
+  expect(await one.end()).toBe(CHECK_NOTICE)
+
+  await one.say('change the title and check it')
+  await one.check()
+  await one.edit('/p/index.html')
+  expect(await one.end()).toBe(CHECK_NOTICE)
+})
+
+test('isScreenFile takes what draws a web screen', () => {
+  for (const path of ['index.html', 'src/App.tsx', 'a/b.vue', 'app/theme.scss', 'views/home.blade.php']) expect(isScreenFile(path)).toBe(true)
+  for (const path of ['src/api.ts', 'README.md', 'src/App.test.tsx', 'tests/page.html', '.eva/x.html', '/tmp/x.html', 'C:/tmp/x.html', '../x.html', 'Button.stories.tsx']) expect(isScreenFile(path)).toBe(false)
+})
+
+test('checkAnswer reads only the question of EVA', () => {
+  const other = { ...QUESTION, header: 'Color' }
+  const answers = { [QUESTION.question]: 'Sí' }
+  expect(checkAnswer({ questions: [QUESTION], answers })).toBe(true)
+  expect(checkAnswer({ questions: [QUESTION], answers: { [QUESTION.question]: 'más tarde' } })).toBe(false)
+  for (const result of [undefined, 'x', {}, { questions: [other], answers }, { questions: [QUESTION], answers: {} }]) expect(checkAnswer(result)).toBeUndefined()
+})
+
+for (const verify of [false, true]) {
+  test(`verify ${verify} in eva.json ${verify ? 'keeps' : 'turns off'} the question`, async ($, on) => {
+    const { hooks } = disk({ '.eva/state.md': '## Doing\nx', 'eva.json': JSON.stringify({ version: 1, scale: 'small', stack: [], verify }) })
+    on('session.cwd', () => ({ value: '/p' }))
+    on('fs.exists', hooks.exists)
+    on('fs.read', hooks.read)
+    on('settings.read', () => ({ value: {} }))
+    on('prompt.context', () => ({ blocks: [] }))
+
+    const { blocks } = await $.prompt.context({ blocks: [] })
+
+    expect((blocks.find(one => one.name === 'eva')?.text ?? '').includes('Off in this project')).toBe(!verify)
+  })
+}
 
 test('screenReport groups places and names what was left out', () => {
   const screens = [SHOT('ideal', 375), SHOT('ideal-after-steps', 375), { ...SHOT('empty', 375), isCut: true }]

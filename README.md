@@ -33,6 +33,7 @@ Open a new session in your project. EVA is written for Opus as the main model an
 | Meters | Context, 5-hour and weekly usage, and cache, above the prompt and in the status line. |
 | Skills | `eva:product` before planning, `eva:design` before interface work, `eva:copy` before text people read. They load only when needed. |
 | Images | `generate_image` with Cloudflare, Codex or Gemini. EVA asks which one on every request, and Claude can also draw it as SVG or code. Codex and Gemini can start from an image you already have. |
+| Screen check | When a request changes a web screen, Claude asks before starting whether to check it at the end. If you say yes, it opens the screen, goes through its states and main action, and fixes what fails. |
 | Theme | A dark console look in the desktop app. |
 
 ## Commands
@@ -47,10 +48,22 @@ Open a new session in your project. EVA is written for Opus as the main model an
 
 | File | Commit it? | What it holds |
 | --- | --- | --- |
-| `eva.json` | Yes | Scale, stack and image settings. |
+| `eva.json` | Yes | Scale, stack, image and screen check settings. |
 | `.eva/state.md`, `decisions.md`, `glossary.md`, `specs/` | Yes | The project memory. |
 | `.claude/settings.json` | Yes | Context limit and the project's plugins. |
 | `.eva/checkpoint.json`, `.eva/local.json` | No, already ignored | What happened last and what this machine installed. |
+
+## Screen check
+
+It needs Node and Chrome, Edge or Chromium installed, and it only opens pages on your computer: `localhost` or an `.html` file of the project. It looks at the screen at phone and desktop width and reports console errors, failed requests, content that does not fit, buttons that are hard to tap, controls without a name and steps that do not work.
+
+It runs without a window or your graphics card, one check at a time per session, and does not start with less than 1 GB of free memory (macOS does not report this reliably, so there it is not checked).
+
+If you said yes and the screen changed after the last check, or was never checked, EVA says so under the answer. To stop the question in a project, set this in `eva.json`; you can still ask for a check in your request:
+
+```json
+{ "verify": false }
+```
 
 ## Image providers
 

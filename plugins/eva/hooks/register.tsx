@@ -30,7 +30,7 @@ import {
 } from './bridges'
 import type { ImageProvider, Reference } from './bridges'
 import { LOOK, LOOK_PLAIN, LOOK_PROBLEMS, SCENE } from './look'
-import { parseScreenAnswer, screenReport } from './screen'
+import { CHECK_HEADER, CHECK_NOTICE, checkAnswer, isCheckOwed, isScreenFile, newWatch, parseScreenAnswer, screenReport } from './screen'
 import {
   CATALOG,
   CATALOG_PLUGINS,
@@ -113,6 +113,10 @@ New behavior comes with its tests without being asked: in the runner the project
 Every project has a README that someone new can follow: what it is, how to install, run and use it. After any code change, however small, open README.md before you finish: a new or changed option, command, environment variable, requirement or step goes in there as part of the same task, without being asked.
 This is the user's computer and they are using it: run heavy commands (test suites, builds, browsers, dev servers, other agent sessions) one at a time, never in parallel, even if something suggests it to go faster. Stop what you started when you are done with it. If the computer hangs, restarts or runs out of memory, do not repeat the command: say what was running and ask.
 Before planning a feature or a new project, load the eva:product skill; before UI work, eva:design; before user-facing text, eva:copy.
+
+## Screen check
+When a request will create or visibly change a web screen, ask once, before starting, whether to check it when it is done: an AskUserQuestion question with the header \`${CHECK_HEADER}\` exactly, yes as the first option and no as the second, in the same call as any other question you have. The answer holds for that request, not for later ones. Do not ask when the request already says to check it or not to, when nothing visible changes (backend, tests, docs), for a wording tweak, or when nobody can answer.
+If it is wanted: when the screen is done, start the app and call \`mcp__eva__${SCREEN_TOOL}\` (load it with ToolSearch if needed) with the states the screen has and its main action. Fix what fails and check again, 2 rounds at most. Your last message says in one line what was checked, and what was not and why. Never say a screen was checked if the tool did not run.
 
 ## Memory (${DIR}/)
 - \`${GLOSSARY}\`: use the terms exactly. A new product term: add it.
@@ -239,6 +243,8 @@ let compactLimit = DEFAULT_LIMIT
 let cacheTimer: { cancel: () => void } | undefined
 let cacheTick: { cancel: () => void } | undefined
 let isModelWarned = false
+let watch = newWatch()
+let isTurnRunning = false
 
 // The project root, found once per load: the nearest folder up from the session's
 // with a .eva/, else the git root, else the session's folder. Absolute paths keep
@@ -614,7 +620,8 @@ async function setupProject($: Dollar, input: SetupInput): Promise<{ text: strin
     done.push(answer.text)
   }
   if (scale !== undefined) {
-    await write($, EVA_JSON, `${JSON.stringify({ version: 1, scale, stack: await readStack($) }, null, 2)}\n`)
+    // Keeps the settings that are not asked here: bridges, verify.
+    await write($, EVA_JSON, `${JSON.stringify({ version: 1, ...(await readJson($, EVA_JSON)), scale, stack: await readStack($) }, null, 2)}\n`)
     done.push(`Scale ${String(scale)} saved to ${EVA_JSON}.`)
   }
 
@@ -978,11 +985,18 @@ function checkScreen($: Dollar, input: ScreenInput): Promise<string> {
 }
 
 async function runCheck($: Dollar, input: ScreenInput): Promise<string> {
+  // A check counts for the edits made before it started. Asking for one in the request is also wanting it.
+  const current = watch
+  const { edits } = current
+  current.isWanted = true
   const { target, states, steps, widths } = input
   const stdin = JSON.stringify({ target, states, steps, widths, root: (await projectRoot($)) || undefined })
   try {
     const run = await $.process.run(['node', `${$.plugin.root}/browser/check.mjs`], { stdin, timeoutMs: SCREEN_TIMEOUT_MS })
     const answer = parseScreenAnswer(run.stdout)
+    if (answer?.ok === true) {
+      current.checked = edits
+    }
 
     return screenReport(answer ?? { ok: false, reason: `The check did not answer. ${lastLines(run.stderr)}`.trim() })
   } catch (error) {
@@ -1200,6 +1214,8 @@ async function cleanProjects($: Dollar): Promise<string> {
   return lines.every(line => line.startsWith('Kept')) ? lines.join('\n') : [...lines, 'Claude Code deletes the unused plugin files from its cache on its own a few days later.'].join('\n')
 }
 
+const isCheckOff = async ($: Dollar) => (await readJson($, EVA_JSON))?.verify === false
+
 async function memoryBlock($: Dollar) {
   if (!(await isProject($))) {
     return NEW_PROJECT
@@ -1224,6 +1240,9 @@ async function memoryBlock($: Dollar) {
   }
   if (glossary !== '') {
     parts.push(`## Glossary (${GLOSSARY})\n${cut(glossary, GLOSSARY_MAX_CHARS)}`)
+  }
+  if (await isCheckOff($)) {
+    parts.push(`## Screen check\nOff in this project (${EVA_JSON}): do not ask about it. Check a screen only if the user asks for it.`)
   }
   const question = await setupQuestion($)
   if (question !== '') {
@@ -1437,6 +1456,10 @@ export const register: Register = on => {
     const text = e.text.trim()
     const isPerson = e.origin.kind === 'composer' || e.origin.kind === 'bridge' || e.origin.kind === 'sdk'
     if (isPerson && e.command === undefined && text !== '') {
+      // A message sent while Claude works is part of the same request.
+      if (!isTurnRunning) {
+        watch = newWatch()
+      }
       await loadCheckpoint($)
       checkpoint = { ...checkpoint, requests: [...checkpoint.requests, cut(text, REQUEST_MAX_CHARS)].slice(-REQUESTS_KEPT) }
       await saveCheckpoint($)
@@ -1454,18 +1477,47 @@ export const register: Register = on => {
       if (!rel.startsWith(`${DIR}/checkpoint`)) {
         checkpoint = { ...checkpoint, files: [...checkpoint.files.filter(one => one !== rel), rel].slice(-FILES_KEPT) }
       }
+      const answer = await next(e)
+      if (isScreenFile(rel) && answer.deny === undefined && answer.isError !== true) {
+        watch.edits++
+      }
+
+      return answer
+    }
+
+    return next(e)
+  })
+
+  on('tool.call', { tool: 'AskUserQuestion' }, async (_, e, next) => {
+    const answer = await next(e)
+    watch.isWanted = checkAnswer(answer.result) ?? watch.isWanted
+
+    return answer
+  })
+
+  on('turn.start', (_, e, next) => {
+    if (e.agentId === undefined) {
+      isTurnRunning = true
     }
 
     return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      isTurnRunning = false
+    }
     if (e.agentId === undefined && e.answer.trim() !== '') {
       checkpoint = { ...checkpoint, lastAnswer: cut(e.answer.trim(), ANSWER_MAX_CHARS) }
       await saveCheckpoint($)
     }
+    const result = await next(e)
+    if (e.agentId !== undefined || e.reason !== 'answer' || !isCheckOwed(watch)) {
+      return result
+    }
 
-    return next(e)
+    // Shown under the answer. Another plugin may have put its own line there.
+    return { ...result, text: result.text === e.answer ? CHECK_NOTICE : `${result.text}\n${CHECK_NOTICE}` }
   })
 
   on('session.end', async ($, e, next) => {
@@ -1634,6 +1686,7 @@ export const register: Register = on => {
       }
     }
     lines.push(await imageLine($))
+    lines.push(`Screen check: ${(await isCheckOff($)) ? `off (${EVA_JSON})` : 'asked on each request that changes a screen'}`)
     lines.push(`Last checkpoint: ${checkpoint.updatedAt === '' ? 'none yet' : checkpoint.updatedAt.slice(0, 19).replace('T', ' ') + ' UTC'}`)
     const files = await Promise.all(
       [STATE, DECISIONS, GLOSSARY, CHECKPOINT].map(async path => `  ${(await exists($, path)) ? '✓' : '·'} ${path}`),

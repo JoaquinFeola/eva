@@ -1,7 +1,7 @@
 # State · 2026-12-25
 
 ## Doing
-2.0 en curso (`.eva/specs/eva-2.0.md`), rama `check-screen`, sin commitear. Se agregaron límites de carga después del apagado del equipo.
+2.0 en curso (`.eva/specs/eva-2.0.md`). Etapas 2 y 3 en el PR 2, rama `check-screen`. No mergear hasta la 2.0.
 
 ## Apagado del 2026-12-25
 - Windows guardó una falla de la placa de video (141) y otra (1b8) a las 11:22, con los tests de navegador en paralelo; el equipo reinició a las 11:25. No hay registro de falta de RAM.
@@ -9,9 +9,9 @@
 - La cuenta bloqueada no tiene causa confirmada: el registro de seguridad no devolvió eventos.
 
 ## Next steps
-- Los 36 tests del motor pasan en Windows con los límites nuevos, de a uno (66 s, 2026-12-25). Falta Linux.
-- Commit de la etapa 2 y PR.
-- Etapa 3: la pregunta antes de empezar, el aviso y la skill `design`.
+- Los 36 tests del motor pasan en Windows con los límites nuevos, de a uno (66 s, 2026-12-25). También en Linux (PR 2).
+- Etapa 3 escrita (pregunta, aviso bajo la respuesta, `verify: false`, skill `design`, README), con 89 tests del plugin en verde. Subida al PR 2. Falta verla en una sesión real.
+- Etapa 4: medición con evals y benchmarks (gasta límite: preguntar antes).
 - Cambiaron las reglas: correr evals y benchmarks antes de publicar.
 - Gemini con referencia sin probar: no hay `GEMINI_API_KEY` en este equipo.
 

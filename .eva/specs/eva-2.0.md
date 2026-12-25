@@ -1,6 +1,6 @@
 # EVA 2.0 · verificación de pantallas
 
-Estado: etapas 1 y 2 hechas el 2026-12-25. La 1 está probada en Windows (Edge) y Linux (Chrome); la 2, en Windows.
+Estado: etapas 1 y 2 hechas el 2026-12-25, probadas en Windows (Edge) y Linux (Chrome). Etapa 3 escrita el mismo día, con tests; falta verla en una sesión real.
 
 ## Para quién y para qué
 Para quien construye un producto web con Claude Code y hoy hace de tester: Claude dice "listo", la persona abre la app y encuentra un botón que no responde, un error en consola o una pantalla rota en el teléfono. Con la 2.0, EVA ofrece abrir la pantalla antes de cerrar; si la persona acepta, corrige lo que falla y dice qué comprobó y qué no.
@@ -13,7 +13,7 @@ Es una versión mayor porque cambia cuándo EVA da un trabajo por terminado.
 3. Lo que falla se corrige y se vuelve a verificar, con un máximo de 2 rondas. Si algo sigue mal, el cierre lo dice.
 4. El cierre dice en una línea qué se comprobó ("Verificada en teléfono y escritorio, con sus 4 estados"). Nunca dice que verificó algo que no corrió.
 5. Si no se puede verificar (sin navegador, la app no levanta, hace falta iniciar sesión), Claude dice el motivo y qué hacer. No bloquea el trabajo.
-6. Si la persona aceptó y la pantalla cambió después de la última verificación, o nunca se verificó, EVA lo muestra debajo de la respuesta: "EVA: screen not checked since the last change." Sale de lo que pasó de verdad, sin depender de lo que diga el modelo.
+6. Si la persona aceptó y la pantalla cambió después de la última verificación, o nunca se verificó, EVA lo muestra debajo de la respuesta: "EVA: screen not checked since the last change." Sale de lo que pasó de verdad, sin depender de lo que diga el modelo. La pregunta se reconoce por su encabezado, `EVA check`, y el sí por ser la primera opción. Si el pedido ya decía que la verifique, cuenta desde la primera vez que corre la herramienta: si nunca corre, no hay aviso. Tampoco se ven los cambios hechos por terminal ni los de scripts sueltos (`.js`, `.ts`).
 7. Se cumple la medición de "Cómo se decide si sirve".
 
 ## Qué queda afuera

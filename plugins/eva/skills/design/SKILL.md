@@ -49,4 +49,6 @@ For raster images, sprites or illustrations, use the `mcp__eva__generate_image` 
 - Information never depends on color alone.
 
 ## Check before saying done
-Open the screen. Look at it at phone width and desktop width. Walk the four states and each action until it ends. Then look for the thing you can remove, and remove it. If you cannot open it, say so.
+If the user wants the screen checked, use `mcp__eva__check_screen`: it opens the screen at phone and desktop width, simulates the states and walks the main action. Fix what it reports, then Read one screenshot per width and judge the design yourself. If they do not want it, do not open a browser: read the code for the four states and the end of each action, and do not claim you saw the screen.
+
+Either way, look for the thing you can remove, and remove it. If a check could not run, say so.
