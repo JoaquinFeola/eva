@@ -57,3 +57,4 @@ Formato: fecha · decisión · quién (usuario / Claude / acordado) · por qué
 2026-12-25 · en Windows, Codex corre con `windows.sandbox=unelevated` solo en la llamada de la imagen · usuario · sin él queda en solo lectura y no guarda; puede pisar un `elevated` propio
 2026-12-25 · la verificación usa el navegador instalado, manejado con Node; la app la levanta Claude con sus permisos · Claude · sin dependencias y sin saltear el permiso de Bash
 2026-12-25 · la verificación de pantalla se pregunta una vez por pedido, antes de empezar; no corre sola · usuario (preguntar) / Claude (cuándo) · control en cada tarea
+2026-12-25 · comandos pesados de a uno, nunca en paralelo, en las reglas de EVA; la verificación de pantalla abre 2 pestañas, sin placa de video y con 1 GB libre como mínimo · usuario (que no pase en ninguna PC) / Claude (cómo) · el equipo se reinició con una falla de la placa de video mientras corrían los tests de navegador

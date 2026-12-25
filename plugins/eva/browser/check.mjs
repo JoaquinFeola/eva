@@ -1,22 +1,38 @@
 // Opens a local page in the installed browser and reports what is broken. Node only, no dependencies.
 //
-//   echo '{"url":"http://localhost:3000/"}' | node check.mjs
+//   echo '{"target":"http://localhost:3000/"}' | node check.mjs
 //
-// Reads { url, root?, widths?, timeoutMs?, outDir? } from stdin and prints JSON:
+// Reads { target, root?, widths?, states?, steps?, timeoutMs?, outDir? } from stdin and prints JSON:
 //   { ok: true, screens, problems, unchecked }   the page was opened
 //   { ok: false, reason }                        it was not
+//
+// target   a URL on this machine, or the path of an .html file inside root
+// states   [{ name, path?, network? }]. path shows the state if the app has a way ("?state=empty").
+//          network simulates it: { match, do }, for requests whose URL contains `match`:
+//          do "delay" never answers, "fail" answers 500, { json } answers that.
+// steps    what a person does in the "ideal" state, once, at the smallest width:
+//          { click }, { type, into } or { expect }, by visible text or CSS selector. One step may join
+//          them: it types, clicks and then expects.
+//
 // The browser runs without a window, with a temporary profile, and is driven through a pipe: no debugging
 // port is opened, and the browser exits on its own if this process dies.
+//
+// It runs on someone's computer while they use it: few pages at once, each closed when it is done, drawn
+// without the graphics card, and nothing is opened when memory is low.
 import { spawn } from 'node:child_process'
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, realpathSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { rm } from 'node:fs/promises'
-import { tmpdir } from 'node:os'
+import { freemem, tmpdir } from 'node:os'
 import path from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { fileURLToPath, pathToFileURL } from 'node:url'
 
 const PHONE_MAX = 767
 const SHOT_MAX_HEIGHT = 1600
 const PER_KIND = 10
+const AT_ONCE = 2
+const MIN_FREE_BYTES = 1024 ** 3
+const STEP_WAIT = 5_000
+const MAX = { states: 6, widths: 3, steps: 15 }
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 // Page text is untrusted: one line, no control characters, short.
 const clean = (text, max = 200) => {
@@ -39,6 +55,12 @@ export function findBrowser(platform = process.platform, env = process.env, exis
   return names.flatMap((name) => dirs.map((dir) => path.posix.join(dir, name))).find((file) => exists(file))
 }
 
+// Why a browser should not be opened now, or undefined. macOS counts its file cache as used, so its number says nothing.
+export function memoryProblem(platform = process.platform, free = freemem()) {
+  if (platform === 'darwin' || free >= MIN_FREE_BYTES) return undefined
+  return `This computer has ${Math.round(free / 1024 ** 2)} MB of memory free and the check needs 1 GB. Ask the user to close something; do not retry on your own.`
+}
+
 // Only this machine, or a file inside `root` once links are resolved.
 export function isAllowed(url, root) {
   let parsed
@@ -59,13 +81,81 @@ export function isAllowed(url, root) {
   }
 }
 
+// ---------- the request ----------
+
+const isObject = (value) => typeof value === 'object' && value !== null && !Array.isArray(value)
+const isText = (value, max = 500) => typeof value === 'string' && value.trim() !== '' && value.length <= max
+
+// The URL of a target: one on this machine, or an .html file inside the project. Undefined when it is neither.
+export function targetUrl(target, root) {
+  if (!isText(target, 2_000)) return undefined
+  if (/^https?:/i.test(target)) return isAllowed(target, root) ? new URL(target).href : undefined
+  const [, file, query] = /^([^?#]*)(.*)$/s.exec(target.replaceAll('\\', '/'))
+  if (!root || !/\.html?$/i.test(file) || path.isAbsolute(file) || /^[a-z]:/i.test(file) || file.split('/').includes('..')) return undefined
+  const url = pathToFileURL(path.join(root, file)).href + query
+  return isAllowed(url, root) ? url : undefined
+}
+
+// A step that joins several actions, in the order a person does them.
+export const splitStep = ({ type, into, click, expect }) => [
+  ...(into === undefined ? [] : [{ type, into }]),
+  ...(click === undefined ? [] : [{ click }]),
+  ...(expect === undefined ? [] : [{ expect }]),
+]
+
+// Why a request cannot run, or undefined.
+export function requestProblem({ widths, states, steps }) {
+  if (!Array.isArray(widths) || widths.length < 1 || widths.length > MAX.widths || widths.some((one) => !Number.isInteger(one) || one < 240 || one > 3840)) {
+    return `widths takes 1 to ${MAX.widths} whole numbers from 240 to 3840.`
+  }
+  if (!Array.isArray(states) || states.length < 1 || states.length > MAX.states) return `states takes 1 to ${MAX.states} states.`
+  const names = new Set()
+  for (const state of states) {
+    if (!isObject(state) || !/^[\w-]{1,40}$/.test(state.name ?? '')) return 'Each state needs a name of letters, numbers or dashes.'
+    if (names.has(state.name)) return `The state "${state.name}" is repeated.`
+    names.add(state.name)
+    if (state.path !== undefined && !isText(state.path)) return `The path of "${state.name}" is not text.`
+    if (state.network !== undefined) {
+      const { match, do: answer } = isObject(state.network) ? state.network : {}
+      if (!isText(match) || !(answer === 'delay' || answer === 'fail' || (isObject(answer) && 'json' in answer))) {
+        return `The network of "${state.name}" needs match (part of the request's URL) and do: "delay", "fail" or { "json": ... }.`
+      }
+    }
+    if (state.name !== 'ideal' && state.path === undefined && state.network === undefined) return `The state "${state.name}" needs a path or a network rule: without one it is the same page.`
+  }
+  if (!Array.isArray(steps) || steps.length > MAX.steps) return `steps takes up to ${MAX.steps} steps.`
+  for (const step of steps) {
+    const isGood = isObject(step) && ['click', 'expect', 'into'].every((key) => step[key] === undefined || isText(step[key]))
+      && (step.type === undefined) === (step.into === undefined) && (step.type === undefined || (typeof step.type === 'string' && step.type.length <= 500))
+    if (!isGood || splitStep(step).length === 0) return 'Each step is { "click": text }, { "type": text, "into": field } or { "expect": text }.'
+  }
+  if (steps.length > 0 && !names.has('ideal')) return 'steps run on the "ideal" state: add it to states.'
+  return undefined
+}
+
+// Leftovers of checks that were cut short, a day old or more.
+function sweep() {
+  for (const name of readdirSync(tmpdir())) {
+    if (!/^eva-(browser|screens)-/.test(name)) continue
+    const dir = path.join(tmpdir(), name)
+    try {
+      if (Date.now() - statSync(dir).mtimeMs > 86_400_000) rmSync(dir, { recursive: true, force: true })
+    } catch { /* in use or already gone */ }
+  }
+}
+
 // ---------- browser ----------
 
 async function openBrowser(file) {
   const profile = mkdtempSync(path.join(tmpdir(), 'eva-browser-'))
   const child = spawn(file, [
     '--headless=new', '--remote-debugging-pipe', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check',
-    '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--mute-audio', '--hide-scrollbars', 'about:blank',
+    '--disable-extensions', '--disable-sync', '--disable-background-networking', '--disable-component-update', '--mute-audio', '--hide-scrollbars',
+    // The graphics card stays out of it: a page under test must not be able to hang the user's screen.
+    // WebGL still works, drawn by the processor. Its flag is called unsafe because of untrusted sites; these are local pages.
+    '--disable-gpu', '--enable-unsafe-swiftshader',
+    // No popups: a new window would escape the check for pages outside this machine.
+    '--block-new-web-contents', 'about:blank',
   ], { stdio: ['ignore', 'ignore', 'pipe', 'pipe', 'pipe'], windowsHide: true })
   const [, , stderr, input, output] = child.stdio
   const waiting = new Map()
@@ -131,7 +221,7 @@ async function openBrowser(file) {
   }
 }
 
-// ---------- one page at one width ----------
+// ---------- one page: a state at a width ----------
 
 // Runs inside the page.
 function inspect(isPhone) {
@@ -177,16 +267,66 @@ function inspect(isPhone) {
   return { found, title: document.title, layoutWidth: width, height: Math.max(page.scrollHeight, innerHeight) }
 }
 
+// Runs inside the page: finds what a step names, scrolls to it and says where it is. Exact text first,
+// then a CSS selector, then part of the text.
+function locate(wanted, isField) {
+  const norm = (text) => (text ?? '').replace(/\s+/g, ' ').trim().toLowerCase()
+  const want = norm(wanted)
+  const isVisible = (el) => el.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && el.getBoundingClientRect().width > 0
+  const texts = (el) => [el.innerText, el.getAttribute('aria-label'), el.getAttribute('placeholder'), el.getAttribute('title'), el.getAttribute('name'),
+    ...(el.localName === 'input' && ['submit', 'button', 'reset'].includes(el.type) ? [el.value] : []), ...[...(el.labels ?? [])].map((one) => one.innerText)].map(norm)
+  const fields = 'input:not([type=hidden]), textarea, select, [contenteditable=""], [contenteditable=true]'
+  const controls = [...document.querySelectorAll(isField ? fields : `a, button, summary, label, [role], [onclick], [tabindex], ${fields}`)].filter(isVisible)
+  let selected
+  try { selected = [...document.querySelectorAll(wanted)].find(isVisible) } catch { /* not a selector */ }
+  // Any other element with that text, the deepest one: some pages listen for clicks on a plain div.
+  const plain = () => isField ? undefined : [...document.body.querySelectorAll('*')].filter((el) => isVisible(el) && norm(el.innerText) === want).at(-1)
+  const el = controls.find((one) => texts(one).includes(want)) ?? selected ?? plain() ?? controls.find((one) => texts(one).some((text) => text.includes(want)))
+  if (!el) return { state: 'missing' }
+  if (el.disabled || el.getAttribute('aria-disabled') === 'true') return { state: 'disabled' }
+  el.scrollIntoView({ block: 'center', inline: 'center', behavior: 'instant' })
+  const box = el.getBoundingClientRect()
+  const [x, y] = [box.x + box.width / 2, box.y + box.height / 2]
+  const top = document.elementFromPoint(x, y)
+  if (!isField && top && top !== el && !el.contains(top) && !top.contains(el) && ![...(el.labels ?? [])].some((one) => one.contains(top))) {
+    return { state: 'covered', by: `<${top.localName}${top.id ? `#${top.id}` : ''}>` }
+  }
+  if (isField) {
+    el.focus()
+    if (el.select) el.select()
+  }
+  return { state: 'ready', x, y, isPicker: isField && (el.localName === 'select' || ['date', 'time', 'month', 'week', 'datetime-local', 'color', 'range'].includes(el.type)) }
+}
+
+// Runs inside the page, on the focused field: a list or a date cannot be typed into.
+function pick(value) {
+  const el = document.activeElement
+  const option = el.localName === 'select' ? [...el.options].find((one) => one.text.trim().toLowerCase() === value.trim().toLowerCase() || one.value === value) : undefined
+  if (el.localName === 'select' && !option) return false
+  Object.getOwnPropertyDescriptor(Object.getPrototypeOf(el), 'value').set.call(el, option ? option.value : value)
+  el.dispatchEvent(new Event('input', { bubbles: true }))
+  el.dispatchEvent(new Event('change', { bubbles: true }))
+  return el.value !== ''
+}
+
 const CONTROLS = new Set(['button', 'link', 'textbox', 'searchbox', 'checkbox', 'radio', 'combobox', 'listbox', 'slider', 'spinbutton', 'switch', 'tab', 'menuitem'])
 
-async function checkWidth(browser, { url, root, width, outDir }) {
+// Its own context: storage and cookies are not shared between widths. Closing it frees the page's memory.
+async function checkPage(browser, job) {
+  const { browserContextId } = await browser.send('Target.createBrowserContext')
+  try {
+    return await checkIn(browser, browserContextId, job)
+  } finally {
+    await browser.send('Target.disposeBrowserContext', { browserContextId }).catch(() => {})
+  }
+}
+
+async function checkIn(browser, browserContextId, { url, root, width, state, steps, outDir }) {
   const problems = []
   const add = (kind, detail) => problems.push({ kind, detail: clean(detail, 300) })
   const isPhone = width <= PHONE_MAX
   const height = isPhone ? 812 : 900
 
-  // Its own context: storage and cookies are not shared between widths.
-  const { browserContextId } = await browser.send('Target.createBrowserContext')
   await browser.send('Browser.setDownloadBehavior', { behavior: 'deny', browserContextId })
   const { targetId } = await browser.send('Target.createTarget', { url: 'about:blank', browserContextId })
   const { sessionId } = await browser.send('Target.attachToTarget', { targetId, flatten: true })
@@ -195,6 +335,10 @@ async function checkWidth(browser, { url, root, width, outDir }) {
   const requests = new Map()
   let mainFrame
   let leftFor
+  let isMatched = false
+  const rule = state.network
+  // The page itself is never replaced, only what it asks for.
+  const isRuled = (request, type) => rule !== undefined && type !== 'Document' && request.url.includes(rule.match)
   let lastActivity = Date.now()
   let onLoad
   const loaded = new Promise((resolve) => { onLoad = resolve })
@@ -209,33 +353,56 @@ async function checkWidth(browser, { url, root, width, outDir }) {
         onLoad()
       }
     },
-    'Fetch.requestPaused': ({ requestId, request, frameId }) => {
-      if (frameId === mainFrame && !isAllowed(request.url, root)) {
+    'Fetch.requestPaused': ({ requestId, request, frameId, resourceType }) => {
+      if (resourceType === 'Document' && frameId === mainFrame && !isAllowed(request.url, root)) {
         leftFor = request.url
         send('Fetch.failRequest', { requestId, errorReason: 'Aborted' }).catch(() => {})
         onLoad()
         return
       }
-      send('Fetch.continueRequest', { requestId }).catch(() => {})
+      if (!isRuled(request, resourceType)) {
+        send('Fetch.continueRequest', { requestId }).catch(() => {})
+        return
+      }
+      const isPreflight = request.method === 'OPTIONS'
+      if (!isPreflight) isMatched = true
+      if (rule.do === 'delay' && !isPreflight) return
+      const header = (name) => Object.entries(request.headers).find(([key]) => key.toLowerCase() === name)?.[1]
+      const allow = {
+        'content-type': 'application/json',
+        'access-control-allow-origin': header('origin') ?? '*',
+        'access-control-allow-credentials': 'true',
+        'access-control-allow-methods': header('access-control-request-method') ?? '*',
+        'access-control-allow-headers': header('access-control-request-headers') ?? '*',
+      }
+      const body = isPreflight ? '' : JSON.stringify(rule.do === 'fail' ? { error: 'Simulated failure' } : rule.do.json)
+      send('Fetch.fulfillRequest', {
+        requestId,
+        responseCode: isPreflight ? 204 : rule.do === 'fail' ? 500 : 200,
+        responseHeaders: Object.entries(allow).map(([name, value]) => ({ name, value })),
+        body: Buffer.from(body).toString('base64'),
+      }).catch(() => {})
     },
     'Runtime.exceptionThrown': ({ exceptionDetails: x }) => {
       const where = x.url ? ` (${path.posix.basename(x.url.split(/[?#]/)[0]) || '/'}:${x.lineNumber + 1})` : ''
       add('console', `${(x.exception?.description ?? x.text).split('\n')[0]}${where}`)
     },
     'Runtime.consoleAPICalled': ({ type, args }) => {
-      if (type === 'error' || type === 'assert') add('console', args.map((one) => one.value ?? one.description?.split('\n')[0] ?? one.type).join(' '))
+      // A page that reports a failure we caused is doing its job. An error nobody caught still counts.
+      if ((type === 'error' && rule?.do !== 'fail') || type === 'assert') add('console', args.map((one) => one.value ?? one.description?.split('\n')[0] ?? one.type).join(' '))
     },
     'Log.entryAdded': ({ entry }) => {
       if (entry.level === 'error' && entry.source !== 'network') add('console', entry.text)
     },
     'Network.requestWillBeSent': ({ requestId, request, type }) => {
       lastActivity = Date.now()
-      // A stream stays open for good: it does not count as loading.
-      if (type !== 'EventSource') requests.set(requestId, { url: request.url, method: request.method, isOpen: true })
+      // Streams and the requests we hold stay open for good: they do not count as loading.
+      const isHeld = type === 'EventSource' || (rule?.do === 'delay' && isRuled(request, type))
+      requests.set(requestId, { url: request.url, method: request.method, isOpen: !isHeld, isRuled: isRuled(request, type), isStream: type === 'EventSource' })
     },
     'Network.responseReceived': ({ requestId, response }) => {
       const one = requests.get(requestId)
-      if (one && response.status >= 400 && !isFavicon(one.url)) add('request', `${one.method} ${one.url} answered ${response.status}`)
+      if (one && response.status >= 400 && !one.isRuled && !isFavicon(one.url)) add('request', `${one.method} ${one.url} answered ${response.status}`)
     },
     'Network.loadingFinished': ({ requestId }) => {
       lastActivity = Date.now()
@@ -246,14 +413,15 @@ async function checkWidth(browser, { url, root, width, outDir }) {
       const one = requests.get(requestId)
       if (!one) return
       one.isOpen = false
-      if (!canceled && errorText !== 'net::ERR_ABORTED' && !isFavicon(one.url)) add('request', `${one.method} ${one.url} failed: ${errorText}`)
+      if (!canceled && !one.isRuled && !one.isStream && one.url !== leftFor && errorText !== 'net::ERR_ABORTED' && !isFavicon(one.url)) add('request', `${one.method} ${one.url} failed: ${errorText}`)
     },
   }
   browser.listeners.set(sessionId, (method, params) => EVENTS[method]?.(params))
 
   mainFrame = (await send('Page.getFrameTree')).frameTree.frame.id
   await Promise.all(['Page', 'Runtime', 'Network', 'Log'].map((domain) => send(`${domain}.enable`)))
-  await send('Fetch.enable', { patterns: [{ resourceType: 'Document' }] })
+  await send('Fetch.enable', { patterns: [rule === undefined ? { resourceType: 'Document' } : {}] })
+  await send('Network.setBypassServiceWorker', { bypass: true })
   await send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: isPhone })
   if (isPhone) await send('Emulation.setTouchEmulationEnabled', { enabled: true })
 
@@ -263,8 +431,11 @@ async function checkWidth(browser, { url, root, width, outDir }) {
   if (errorText) return { failed: `${url} did not open: ${errorText}` }
   await loaded
   // Quiet for half a second, or 5 s at most: some pages never stop asking.
-  const limit = Date.now() + 5_000
-  while (!leftFor && Date.now() < limit && (Date.now() - lastActivity < 500 || [...requests.values()].some((one) => one.isOpen))) await sleep(50)
+  const settle = async () => {
+    const limit = Date.now() + 5_000
+    while (!leftFor && Date.now() < limit && (Date.now() - lastActivity < 500 || [...requests.values()].some((one) => one.isOpen))) await sleep(50)
+  }
+  await settle()
   if (leftFor) return away()
 
   const { result, exceptionDetails } = await send('Runtime.evaluate', { expression: `(${inspect})(${isPhone})`, returnByValue: true })
@@ -280,26 +451,83 @@ async function checkWidth(browser, { url, root, width, outDir }) {
     add('name', `A ${node.role.value} has no accessible name: ${clean(outerHTML, 120)}`)
   }
 
-  const { data } = await send('Page.captureScreenshot', {
-    format: 'png',
-    captureBeyondViewport: true,
-    clip: { x: 0, y: 0, width, height: Math.min(page.height, SHOT_MAX_HEIGHT), scale: 1 },
-  })
-  const screenshot = path.join(outDir, `${width}.png`)
-  writeFileSync(screenshot, Buffer.from(data, 'base64'))
-  return { screen: { width, title: clean(page.title, 80), screenshot, isCut: page.height > SHOT_MAX_HEIGHT }, problems }
+  const shoot = async (name, pageHeight) => {
+    const { data } = await send('Page.captureScreenshot', {
+      format: 'png',
+      captureBeyondViewport: true,
+      clip: { x: 0, y: 0, width, height: Math.min(pageHeight, SHOT_MAX_HEIGHT), scale: 1 },
+    })
+    const screenshot = path.join(outDir, `${name}-${width}.png`)
+    writeFileSync(screenshot, Buffer.from(data, 'base64'))
+    return { state: name, width, title: clean(page.title, 80), screenshot, isCut: pageHeight > SHOT_MAX_HEIGHT }
+  }
+  const screens = [await shoot(state.name, page.height)]
+
+  // ---- steps ----
+  const call = async (fn, ...args) => {
+    const answer = await send('Runtime.evaluate', { expression: `(${fn})(${args.map((one) => JSON.stringify(one)).join(',')})`, returnByValue: true, userGesture: true })
+    if (answer.exceptionDetails) throw new Error(answer.exceptionDetails.exception?.description ?? answer.exceptionDetails.text)
+    return answer.result.value
+  }
+  // Until it answers something good, 5 s at most. A page that is changing address has no context for a moment.
+  const until = async (ask, isGood) => {
+    let last
+    for (const end = Date.now() + STEP_WAIT; ;) {
+      last = await ask().catch(() => undefined)
+      if (leftFor || (last !== undefined && isGood(last)) || Date.now() > end) return last
+      await sleep(100)
+    }
+  }
+  const WHY = { missing: 'it is not on the page', disabled: 'it is disabled' }
+  async function run(step) {
+    if (step.expect !== undefined) {
+      const has = (text) => (document.body?.innerText ?? '').replace(/\s+/g, ' ').toLowerCase().includes(text.replace(/\s+/g, ' ').trim().toLowerCase())
+      return (await until(() => call(has, step.expect), Boolean)) ? undefined : 'the text did not appear in 5 s'
+    }
+    const isField = step.into !== undefined
+    const found = await until(() => call(locate, step.into ?? step.click, isField), (one) => one.state === 'ready')
+    if (found?.state !== 'ready') return found?.state === 'covered' ? `it is covered by ${found.by}` : WHY[found?.state] ?? 'the page did not answer'
+    if (!isField) {
+      const mouse = { x: found.x, y: found.y, button: 'left', clickCount: 1 }
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', ...mouse })
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', ...mouse })
+    } else if (found.isPicker) {
+      if (!(await call(pick, step.type))) return `it does not take "${step.type}"`
+    } else {
+      await send('Input.insertText', { text: step.type })
+    }
+    // Lets the page react before the next step looks at it.
+    await sleep(100)
+    return undefined
+  }
+  for (const { step, number } of steps.flatMap((one, index) => splitStep(one).map((step) => ({ step, number: index + 1 })))) {
+    const why = await run(step).catch((error) => error.message)
+    if (leftFor || why !== undefined) {
+      const what = step.expect !== undefined ? `expect "${step.expect}"` : step.into !== undefined ? `type into "${step.into}"` : `click "${step.click}"`
+      add('step', `Step ${number}, ${what}: ${leftFor ? `it goes to ${leftFor}, which is not on this machine` : why}`)
+      break
+    }
+  }
+  if (steps.length > 0 && !leftFor) {
+    await settle()
+    const height = await call(() => Math.max(document.documentElement.scrollHeight, innerHeight))
+    screens.push(await shoot(`${state.name}-after-steps`, height))
+  }
+
+  return { screens, problems, isMatched }
 }
 
 // ---------- the whole check ----------
 
-// The same problem at several widths is one problem. At most PER_KIND of each kind, and how many were left out.
-export function mergeProblems(byWidth) {
+// The same problem in several places is one problem. At most PER_KIND of each kind, and how many were left out.
+export function mergeProblems(places) {
   const merged = new Map()
-  for (const { width, problems } of byWidth) {
+  for (const { state, width, problems } of places) {
     for (const { kind, detail } of problems) {
       const key = `${kind}\0${detail}`
-      const one = merged.get(key) ?? { kind, detail, widths: [] }
-      if (!one.widths.includes(width)) one.widths.push(width)
+      const one = merged.get(key) ?? { kind, detail, places: [] }
+      const place = `${state} ${width}`
+      if (!one.places.includes(place)) one.places.push(place)
       merged.set(key, one)
     }
   }
@@ -307,39 +535,64 @@ export function mergeProblems(byWidth) {
   for (const one of merged.values()) kinds.set(one.kind, [...(kinds.get(one.kind) ?? []), one])
   return [...kinds].flatMap(([kind, list]) => (list.length <= PER_KIND
     ? list
-    : [...list.slice(0, PER_KIND), { kind, detail: `${list.length - PER_KIND} more like these`, widths: [] }]))
+    : [...list.slice(0, PER_KIND), { kind, detail: `${list.length - PER_KIND} more like these`, places: [] }]))
 }
 
-export async function check({ url, root, widths = [375, 1440], timeoutMs = 60_000, outDir }) {
-  if (typeof url !== 'string' || !isAllowed(url, root)) return { ok: false, reason: 'Only pages on this machine (localhost) or files inside the project can be checked.' }
-  if (!Array.isArray(widths) || widths.length < 1 || widths.length > 3 || widths.some((one) => !Number.isInteger(one) || one < 240 || one > 3840)) {
-    return { ok: false, reason: 'widths takes 1 to 3 whole numbers from 240 to 3840.' }
+export async function check({ target, root, widths = [375, 1440], states = [{ name: 'ideal' }], steps = [], timeoutMs = 60_000, outDir }) {
+  const problem = requestProblem({ widths, states, steps })
+  if (problem !== undefined) return { ok: false, reason: problem }
+  const url = targetUrl(target, root)
+  if (url === undefined) return { ok: false, reason: 'target has to be a page on this machine (http://localhost:3000/) or the relative path of an .html file inside the project.' }
+  const urls = new Map()
+  for (const state of states) {
+    let own = url
+    try {
+      if (state.path !== undefined) own = new URL(state.path, url).href
+    } catch {
+      own = undefined
+    }
+    if (own === undefined || !isAllowed(own, root)) return { ok: false, reason: `The path of "${state.name}" is not on this machine or is outside the project.` }
+    urls.set(state.name, own)
   }
   const file = findBrowser()
   if (file === undefined) return { ok: false, reason: 'No browser found. Install Chrome, Edge or Chromium.' }
+  const lowMemory = memoryProblem()
+  if (lowMemory !== undefined) return { ok: false, reason: lowMemory }
+  sweep()
   const dir = outDir ?? mkdtempSync(path.join(tmpdir(), 'eva-screens-'))
   mkdirSync(dir, { recursive: true })
 
+  const order = [...new Set(widths)].sort((a, b) => a - b)
+  const jobs = states.flatMap((state) => order.map((width) => ({ state, width, steps: state.name === 'ideal' && width === order[0] ? steps : [] })))
+  const results = []
   const browser = await openBrowser(file)
   let timer
-  const late = new Promise((resolve) => { timer = setTimeout(() => resolve({ failed: `It did not finish in ${Math.round(timeoutMs / 1000)} s.` }), timeoutMs) })
+  let isLate = false
+  const late = new Promise((resolve) => { timer = setTimeout(() => { isLate = true; resolve({ failed: `It did not finish in ${Math.round(timeoutMs / 1000)} s.` }) }, timeoutMs) })
   try {
-    const results = await Promise.all([...new Set(widths)].map(async (width) => ({
-      width,
-      ...(await Promise.race([late, checkWidth(browser, { url, root, width, outDir: dir }).catch((error) => ({ failed: clean(error.message, 300) }))])),
-    })))
-    const done = results.filter((one) => one.screen)
-    if (done.length === 0) return { ok: false, reason: results[0].failed }
-    return {
-      ok: true,
-      screens: done.map((one) => one.screen),
-      problems: mergeProblems(done),
-      unchecked: results.filter((one) => one.failed).map((one) => ({ width: one.width, reason: one.failed })),
-    }
+    const queue = jobs.entries()
+    await Promise.all(Array.from({ length: Math.min(AT_ONCE, jobs.length) }, async () => {
+      for (const [index, job] of queue) {
+        const work = isLate ? late : checkPage(browser, { ...job, url: urls.get(job.state.name), root, outDir: dir }).catch((error) => ({ failed: clean(error.message, 300) }))
+        results[index] = { state: job.state.name, width: job.width, job, ...(await Promise.race([late, work])) }
+      }
+    }))
   } finally {
     clearTimeout(timer)
     await browser.close()
   }
+
+  const done = results.filter((one) => one.screens)
+  if (done.length === 0) return { ok: false, reason: results[0].failed }
+  const unchecked = results.filter((one) => one.failed).map(({ state, width, failed }) => ({ state, width, reason: failed }))
+  // A state whose rule caught nothing was never simulated. In "ideal" the request may come from a step.
+  for (const { name, network } of states) {
+    const own = done.filter((one) => one.state === name && (name !== 'ideal' || steps.length === 0 || one.job.steps.length > 0))
+    if (network !== undefined && own.length > 0 && !own.some((one) => one.isMatched)) {
+      unchecked.push({ state: name, reason: `No request contains "${clean(network.match)}", so this state was not simulated.` })
+    }
+  }
+  return { ok: true, screens: done.flatMap((one) => one.screens), problems: mergeProblems(done), unchecked }
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {

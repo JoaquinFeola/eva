@@ -30,6 +30,7 @@ import {
 } from './bridges'
 import type { ImageProvider, Reference } from './bridges'
 import { LOOK, LOOK_PLAIN, LOOK_PROBLEMS, SCENE } from './look'
+import { parseScreenAnswer, screenReport } from './screen'
 import {
   CATALOG,
   CATALOG_PLUGINS,
@@ -68,6 +69,9 @@ const PROJECT_SETTINGS = '.claude/settings.json'
 const SETUP_TOOL = 'project_setup'
 const START_TOOL = 'project_start'
 const IMAGE_TOOL = 'generate_image'
+const SCREEN_TOOL = 'check_screen'
+// The script stops at 60 s and closes the browser; this is for when it does not.
+const SCREEN_TIMEOUT_MS = 90_000
 const MCP_JSON = '.mcp.json'
 const INSTALLABLE = [...CATALOG_PLUGINS, ...MCP_NAMES]
 const ARCHITECTURE: Record<(typeof SCALES)[number], string> = {
@@ -107,6 +111,7 @@ A spec answers, in order: for whom and why; what done means (verifiable); what i
 The user and the problem first, the stack second. Architecture proportional to the real size: the simplest thing that works, split when it hurts. Security: validate input, secrets out of the code. UX: empty, loading and error states. No AI slop: no generic templates, no purple gradients, no "just in case" abstractions.
 New behavior comes with its tests without being asked: in the runner the project uses, or the one built into its language. Ask before adding a test dependency.
 Every project has a README that someone new can follow: what it is, how to install, run and use it. After any code change, however small, open README.md before you finish: a new or changed option, command, environment variable, requirement or step goes in there as part of the same task, without being asked.
+This is the user's computer and they are using it: run heavy commands (test suites, builds, browsers, dev servers, other agent sessions) one at a time, never in parallel, even if something suggests it to go faster. Stop what you started when you are done with it. If the computer hangs, restarts or runs out of memory, do not repeat the command: say what was running and ask.
 Before planning a feature or a new project, load the eva:product skill; before UI work, eva:design; before user-facing text, eva:copy.
 
 ## Memory (${DIR}/)
@@ -131,7 +136,7 @@ const IMPLEMENTER_PROMPT = `You are EVA's implementer. You carry out a spec or p
 - Follow the spec to the letter: files, contracts and glossary names (.eva/glossary.md). Do not redesign.
 - If the spec is ambiguous or contradicts the code, stop and return the concrete question instead of guessing.
 - Code without "just in case" abstractions, comments that restate the code, or empty layers.
-- When done, verify (tests, build, or whatever the definition of done says).
+- When done, verify (tests, build, or whatever the definition of done says). Run heavy commands one at a time, never in parallel, and stop what you started: the user is using this computer.
 Final answer, at most 12 lines: files touched, verification result, what is left.`
 
 type Checkpoint = {
@@ -960,6 +965,31 @@ async function readReference($: Dollar, path: string): Promise<Reference | strin
   }
 }
 
+type ScreenInput = { target?: unknown; states?: unknown; steps?: unknown; widths?: unknown }
+
+// Opens a local page in the installed browser. The script validates the request: it is the one that opens the page.
+// One at a time: each check opens a browser.
+let lastCheck: Promise<unknown> = Promise.resolve()
+function checkScreen($: Dollar, input: ScreenInput): Promise<string> {
+  const mine = lastCheck.then(() => runCheck($, input))
+  lastCheck = mine.catch(() => {})
+
+  return mine
+}
+
+async function runCheck($: Dollar, input: ScreenInput): Promise<string> {
+  const { target, states, steps, widths } = input
+  const stdin = JSON.stringify({ target, states, steps, widths, root: (await projectRoot($)) || undefined })
+  try {
+    const run = await $.process.run(['node', `${$.plugin.root}/browser/check.mjs`], { stdin, timeoutMs: SCREEN_TIMEOUT_MS })
+    const answer = parseScreenAnswer(run.stdout)
+
+    return screenReport(answer ?? { ok: false, reason: `The check did not answer. ${lastLines(run.stderr)}`.trim() })
+  } catch (error) {
+    return screenReport({ ok: false, reason: `The check could not run: ${String(error)}. It needs Node installed and in the PATH.` })
+  }
+}
+
 const ASK_AGAIN = 'Tell the user why and ask which one to use instead; do not switch on your own or run an image CLI yourself.'
 const IMAGE_LABELS: Record<ImageProvider, string> = {
   cloudflare: 'Cloudflare (FLUX.1 schnell, free daily allowance)',
@@ -1300,6 +1330,55 @@ export const register: Register = on => {
       },
       searchHint: 'EVA generate image sprite illustration cloudflare codex gemini',
     })
+    await $.tool.register({
+      name: SCREEN_TOOL,
+      description: 'Open a web screen of this project in the installed browser, without a window, and report what is broken: console errors, failed requests, content wider than the screen, small tap targets, controls without a name, and steps that do not work. Saves a screenshot per state and width. Start the app yourself first and pass its localhost address, or pass the path of an .html file. The steps really run on the local app: when an action would leave this machine (send an email, charge a card), give the ideal state a network rule for that request. Never use it with a login that needs real credentials.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          target: { type: 'string', description: 'http://localhost:3000/invoices, or the relative path of an .html file in the project' },
+          states: {
+            type: 'array',
+            maxItems: 6,
+            description: 'The states to look at, ideal alone if left out. Every one but ideal needs path or network',
+            items: {
+              type: 'object',
+              properties: {
+                name: { type: 'string', description: 'ideal, empty, loading, error or another one, in letters, numbers or dashes' },
+                path: { type: 'string', description: 'If the app already has a way to show it: "?state=empty" or "/invoices/new"' },
+                network: {
+                  type: 'object',
+                  description: 'Simulates it without touching the code, for requests the browser makes (not for data rendered on the server)',
+                  properties: {
+                    match: { type: 'string', description: 'Part of the URL of the request, such as "/api/invoices"' },
+                    do: { description: '"delay" never answers, "fail" answers 500, { "json": ... } answers that data' },
+                  },
+                  required: ['match', 'do'],
+                },
+              },
+              required: ['name'],
+            },
+          },
+          steps: {
+            type: 'array',
+            maxItems: 15,
+            description: 'The main action, as a person does it, until its result shows. Runs once on the ideal state, on the narrowest width. Elements go by visible text or CSS selector. One step can join them, such as { click, expect }',
+            items: {
+              type: 'object',
+              properties: {
+                click: { type: 'string' },
+                type: { type: 'string', description: 'Text for the field named in into. For a list, the option; for a date, YYYY-MM-DD' },
+                into: { type: 'string' },
+                expect: { type: 'string', description: 'Text that has to appear within 5 s' },
+              },
+            },
+          },
+          widths: { type: 'array', items: { type: 'integer' }, maxItems: 3, description: 'In px. 375 and 1440 if left out' },
+        },
+        required: ['target'],
+      },
+      searchHint: 'EVA check screen browser verify page states screenshot',
+    })
 
     await $.command.register({
       name: 'eva',
@@ -1497,6 +1576,8 @@ export const register: Register = on => {
 
     return 'deny' in answer ? answer : { result: answer.text }
   })
+
+  on('tool.run', { tool: `mcp__eva__${SCREEN_TOOL}` }, async ($, e) => ({ result: await checkScreen($, e as ScreenInput) }))
 
   on('command.run', { command: 'eva' }, async ($, e) => {
     // /eva limit 300k: changes the project's limit.

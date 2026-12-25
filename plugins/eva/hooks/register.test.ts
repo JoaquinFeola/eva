@@ -2,6 +2,7 @@ import { expect, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import { CATALOG, STACK_IDS, cacheLeft, detectStack, missingMcps, missingPlugins, cloudflareAccountsConfig, parseCloudflare, parseCloudflareAccounts, parseGemini, parseTokens, parseWranglerToken, splitNeurons, usageLine, cloudflareCurlConfig, statusLine, toMeters, until } from './register'
+import { parseScreenAnswer, screenReport } from './screen'
 
 const COMPOSE = {
   model: 'claude-opus-5-5',
@@ -1145,3 +1146,90 @@ for (const platform of ['windows', 'linux']) {
     expect(exec[exec.indexOf('--sandbox') + 1]).toBe('workspace-write')
   })
 }
+
+const SCREEN = { tool: 'mcp__eva__check_screen', target: 'http://localhost:3000/' }
+const SHOT = (state: string, width: number) => ({ state, width, screenshot: `C:\\tmp\\${state}-${width}.png`, isCut: false })
+
+test('check_screen hands the request to the script over stdin and returns its report', async ($, on) => {
+  const { hooks } = disk({ 'package.json': '{}' })
+  const runs: Array<{ argv: string[]; stdin?: string }> = []
+  on('session.cwd', () => ({ value: '/p' }))
+  on('fs.exists', hooks.exists)
+  on('process.run', (_, e) => {
+    runs.push({ argv: [...e.argv], stdin: e.init?.stdin })
+
+    return { value: { exitCode: 0, stdout: JSON.stringify({ ok: true, screens: [SHOT('ideal', 375)], problems: [{ kind: 'console', detail: 'TypeError: x', places: ['ideal 375'] }], unchecked: [] }), stderr: '' } } as never
+  })
+
+  const { result } = (await $.tool.run({ ...SCREEN, steps: [{ click: 'Pay; rm -rf /' }] } as never)) as { result?: string }
+
+  expect(result).toContain('Checked ideal at 375 px: 1 problem.\n- console: TypeError: x (ideal 375)')
+  expect(result).toContain('- ideal 375: C:/tmp/ideal-375.png')
+  expect(runs.length).toBe(1)
+  expect(runs[0]?.argv.length).toBe(2)
+  expect(runs[0]?.argv[0]).toBe('node')
+  expect(slash(runs[0]?.argv[1] ?? '')).toMatch(/\/browser\/check\.mjs$/)
+  const sent = JSON.parse(runs[0]?.stdin ?? '{}')
+  expect(sent).toMatchObject({ target: 'http://localhost:3000/', steps: [{ click: 'Pay; rm -rf /' }] })
+  expect(slash(sent.root)).toBe('/p')
+})
+
+for (const [name, answer, text] of [
+  ['it cannot start', new Error('spawn node ENOENT'), 'It needs Node installed and in the PATH.'],
+  ['the script breaks', { exitCode: 1, stdout: '', stderr: 'SyntaxError: bad' }, 'The check did not answer. SyntaxError: bad'],
+  ['there is no browser', { exitCode: 0, stdout: '{"ok":false,"reason":"No browser found."}', stderr: '' }, 'No browser found.'],
+] as const) {
+  test(`check_screen says the screen was not checked when ${name}`, async ($, on) => {
+    on('session.cwd', () => ({ value: '/p' }))
+    on('process.run', () => {
+      if (answer instanceof Error) {
+        throw answer
+      }
+
+      return { value: answer } as never
+    })
+
+    const { result } = (await $.tool.run(SCREEN as never)) as { result?: string }
+
+    expect(result).toContain('The screen was not checked.')
+    expect(result).toContain(text)
+  })
+}
+
+test('two checks at once open one browser at a time', async ($, on) => {
+  let open = 0
+  let most = 0
+  on('session.cwd', () => ({ value: '/p' }))
+  on('process.run', async () => {
+    most = Math.max(most, ++open)
+    await Promise.resolve()
+    await Promise.resolve()
+    open--
+
+    return { value: { exitCode: 0, stdout: '{"ok":false,"reason":"x"}', stderr: '' } } as never
+  })
+
+  await Promise.all([$.tool.run(SCREEN as never), $.tool.run(SCREEN as never), $.tool.run(SCREEN as never)])
+
+  expect(most).toBe(1)
+})
+
+test('screenReport groups places and names what was left out', () => {
+  const screens = [SHOT('ideal', 375), SHOT('ideal-after-steps', 375), { ...SHOT('empty', 375), isCut: true }]
+  const report = screenReport({
+    ok: true,
+    screens,
+    problems: [{ kind: 'name', detail: 'A button has no accessible name', places: ['ideal 375', 'empty 375'] }, { kind: 'step', detail: 'Step 1', places: ['ideal 375'] }],
+    unchecked: [{ state: 'error', reason: 'No request contains "/api".' }],
+  })
+
+  expect(report).toContain('Checked ideal, empty at 375 px: 2 problems.')
+  expect(report).toContain('has no accessible name (everywhere)')
+  expect(report).toContain('Step 1 (ideal 375)')
+  expect(report).toContain('- error: No request contains "/api".')
+  expect(report).toContain('(only the top of a longer page)')
+  expect(screenReport({ ok: true, screens, problems: [], unchecked: [] })).toContain('nothing broken')
+  for (const bad of ['', 'x', 'null', '{}', '{"ok":true}', '{"ok":false}']) {
+    expect(parseScreenAnswer(bad)).toBe(undefined)
+  }
+})
