@@ -105,10 +105,10 @@ claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__g
 node benchmarks/run.mjs
 ```
 
-El sitio ([eva.altamaquina.com](https://eva.altamaquina.com/es/)) está en inglés y español. Se construye con el README, `changelog/`, `benchmarks/` y sus versiones en español (`README.es.md`, `changelog/es/`, `benchmarks/README.es.md`). Los textos propios del sitio están en `site/i18n.mjs`. Para construirlo y verlo en tu equipo, abriendo después `site/dist/index.html`:
+El sitio ([eva.altamaquina.com](https://eva.altamaquina.com/es/)) está en inglés y español. Se construye con el README, `changelog/`, `benchmarks/` y sus versiones en español (`README.es.md`, `changelog/es/`, `benchmarks/README.es.md`). Los textos propios del sitio están en `site/i18n.mjs`, con lo que EVA dice en voz alta. Si cambias una de sus frases, vuelve a grabarla con `node site/voice.mjs`: usa tu `npx wrangler login` y unas 1.000 de las 10.000 neuronas gratis por día de Cloudflare. Para construirlo y verlo en tu equipo, abriendo después `site/dist/index.html`:
 
 ```bash
-node --test site/build.test.mjs
+node --test site/build.test.mjs site/eva.test.mjs
 node site/build.mjs
 ```
 

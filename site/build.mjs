@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, readdirSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import path from 'node:path'
-import { LANGS, TEXT } from './i18n.mjs'
+import { LANGS, TEXT, VOICE } from './i18n.mjs'
 
 const REPO = 'https://github.com/JoaquinFeola/eva'
 const SITE = 'https://eva.altamaquina.com/'
@@ -362,7 +362,7 @@ function page(shell, { lang, dir, title, description, main, version }) {
     : `<a href="${assets + langDir(l) + dir || './'}" hreflang="${l}" lang="${l}">${LANG_NAMES[l]}</a>`)).join('')
   const alternates = [...LANGS.map((l) => [l, l]), ['x-default', 'en']]
     .map(([code, l]) => `<link rel="alternate" hreflang="${code}" href="${SITE}${langDir(l)}${dir}">`).join('\n')
-  return fill(shell, { ...ui, lang, title: escapeHtml(title), description: escapeHtml(description), home, assets, nav, langs, alternates, main, version: escapeHtml(version), repo: REPO }, 'page.html shell')
+  return fill(shell, { ...ui, voiceLines: escapeHtml(JSON.stringify(VOICE[lang])), lang, title: escapeHtml(title), description: escapeHtml(description), home, assets, nav, langs, alternates, main, version: escapeHtml(version), repo: REPO }, 'page.html shell')
 }
 
 function tocHtml(headings, label) {

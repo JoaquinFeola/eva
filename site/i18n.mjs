@@ -15,6 +15,10 @@ export const TEXT = {
       navBenchmarks: 'Benchmarks',
       license: 'MIT license',
       builtWith: 'Built with EVA',
+      evaLabel: 'EVA. Press to say hello, or use the arrow keys to move her',
+      evaTitle: 'Drag me',
+      voiceOn: 'Turn on EVA\'s voice',
+      voiceOff: 'Mute EVA',
       onThisPage: 'On this page',
       versions: 'Versions',
       table: 'Table',
@@ -125,6 +129,10 @@ export const TEXT = {
       navBenchmarks: 'Mediciones',
       license: 'Licencia MIT',
       builtWith: 'Hecho con EVA',
+      evaLabel: 'EVA. Presiona para saludarla o usa las flechas para moverla',
+      evaTitle: 'Arrástrame',
+      voiceOn: 'Activar la voz de EVA',
+      voiceOff: 'Silenciar a EVA',
       onThisPage: 'En esta página',
       versions: 'Versiones',
       table: 'Tabla',
@@ -223,5 +231,27 @@ export const TEXT = {
       feature: 'EVA también escribe tests del código nuevo sin que se los pidan, y el puntaje no los cuenta.',
       'screen-with-states': 'EVA da más pasos para cubrir los estados vacío, de carga y de error.',
     },
+  },
+}
+
+// What EVA says on the site, out loud and in her speech bubble. After a change, record it again: node site/voice.mjs
+export const VOICE = {
+  en: {
+    hello: "Hi, I'm EVA.",
+    thread: 'I keep the thread of your work.',
+    again: 'Shall we pick up where we left off?',
+    grab: 'Whoa! Where are we going?',
+    dizzy: 'Oh, everything is spinning.',
+    home: "There. I'll stay here.",
+    copied: 'Copied! See you in your terminal.',
+  },
+  es: {
+    hello: 'Hola, soy EVA.',
+    thread: 'Yo guardo el hilo de tu trabajo.',
+    again: '¿Seguimos donde quedamos?',
+    grab: '¡Epa! ¿A dónde vamos?',
+    dizzy: 'Uy, todo me da vueltas.',
+    home: 'Listo, aquí me quedo.',
+    copied: '¡Copiado! Nos vemos en tu terminal.',
   },
 }

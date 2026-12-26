@@ -115,7 +115,7 @@ jobs:
           node-version: 24
 
       - name: Site tests
-        run: node --test site/build.test.mjs
+        run: node --test site/build.test.mjs site/eva.test.mjs
 
       - name: Build site
         run: node site/build.mjs

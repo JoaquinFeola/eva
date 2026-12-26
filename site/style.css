@@ -18,6 +18,8 @@
   --ember: #a83c10;
   --pale: #dfe4ff;
 
+  --tuck: 52px;
+
   --s-1: 4px;
   --s-2: 8px;
   --s-3: 16px;
@@ -37,7 +39,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: var(--s-3); }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-padding-top: 76px; }
 body { margin: 0; background: var(--page); color: var(--ink); font: var(--f-body) / 1.6 var(--sans); overflow-wrap: break-word; }
 
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 4px; }
@@ -51,15 +53,15 @@ main:focus { outline: none; }
 code, pre { font-family: var(--mono); font-size: 0.9em; }
 mark { background: none; color: inherit; font-weight: 700; }
 
-.skip { position: absolute; left: var(--s-2); top: -100px; z-index: 2; padding: var(--s-2) var(--s-3); background: var(--lamp); color: var(--ink); }
+.skip { position: absolute; left: var(--s-2); top: -100px; z-index: 4; padding: var(--s-2) var(--s-3); background: var(--lamp); color: var(--ink); }
 .skip:focus { top: var(--s-2); }
 
 h1, h2, h3 { margin: 0; line-height: 1.2; text-wrap: balance; }
 h1, h2 { font: 400 var(--f-title) / 1.08 var(--serif); letter-spacing: -0.02em; }
 h3 { font-size: var(--f-large); font-weight: 700; }
 
-/* Header */
-.top { background: var(--night); color: #fff; }
+/* Header: it stays in view. On a phone it has two rows, and the first one tucks away while scrolling. */
+.top { position: sticky; top: calc(var(--tuck) * -1); z-index: 2; background: var(--night); color: #fff; }
 .top-in { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-4); padding-block: var(--s-2); }
 .brand { display: inline-flex; align-items: center; min-height: 44px; font: 400 1.9rem/1 var(--serif); text-decoration: none; }
 .nav { display: flex; flex-wrap: wrap; order: 1; flex-basis: 100%; column-gap: 10px; }
@@ -178,6 +180,56 @@ main:has(.dusk) + .foot { margin-top: 0; }
 .foot-in { padding-bottom: var(--s-4); }
 .foot p { margin: 0; font-size: var(--f-small); }
 .foot a { display: inline-flex; align-items: center; min-height: 44px; }
+.sign { display: flex; align-items: center; justify-content: center; gap: var(--s-3); }
+.foot .sign { margin-bottom: var(--s-3); }
+
+/* EVA, the ball of yarn. She rests on a side of the window; assets/eva.js moves her. */
+.eva { position: fixed; left: 0; top: 0; z-index: 3; width: 76px; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; filter: drop-shadow(0 3px 5px #0c143855); }
+.eva[hidden] { display: none; }
+.eva.held { cursor: grabbing; }
+.eva svg { display: block; width: 100%; overflow: visible; transform-origin: 50% 100%; }
+.eva .face { display: none; }
+.eva[data-face="idle"] .idle, .eva[data-face="happy"] .happy, .eva[data-face="surprised"] .surprised, .eva[data-face="dizzy"] .dizzy { display: inline; }
+.eva-thread { position: fixed; inset: 0; z-index: 2; width: 100%; height: 100%; pointer-events: none; opacity: 0; }
+.eva-thread path { fill: none; stroke: #e0a94a; stroke-width: 4; stroke-linecap: round; }
+@media (min-width: 960px) { .eva { width: 96px; } }
+/* What she says. It opens towards the middle of the page. */
+.eva-say { position: fixed; left: 0; top: 0; z-index: 3; margin: 0; max-width: min(15rem, calc(100vw - 110px)); width: max-content; padding: 10px 16px; border-radius: 18px 18px 4px 18px; background: #fff; color: var(--ink); font-size: var(--f-small); line-height: 1.35; box-shadow: 0 6px 20px #0c143840; pointer-events: none; opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
+.eva-say.left { border-radius: 18px 18px 18px 4px; }
+.eva-say.on { opacity: 1; visibility: visible; }
+.voice { display: inline-flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin-right: -8px; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
+.voice[hidden] { display: none; }
+.voice path { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.voice path:first-child { fill: currentColor; }
+.voice .cross, .voice.off .waves { display: none; }
+.voice.off .cross { display: inline; }
+
+/* The splash of the first visit: the thread writes the name. It goes away by itself even if the script fails. */
+.splash { display: none; position: fixed; inset: 0; z-index: 10; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: var(--night); }
+.splashing .splash, .splashed .splash { display: flex; animation: lift 0.5s 4s ease-in both; }
+/* Its own name, so the fade starts now instead of counting from when the splash appeared. */
+.splashed .splash { animation: lift-now 0.5s ease-in both; pointer-events: none; }
+.splashed .splash img { visibility: hidden; }
+.splashing .eva { visibility: hidden; }
+.splashed .eva, .splashed .eva-thread { z-index: 11; }
+.splash img { width: clamp(104px, 14vw, 140px); height: auto; animation: arrive 0.6s 1.45s cubic-bezier(0.3, 1.7, 0.5, 1) both; }
+.splash-name { width: min(76vw, 460px); }
+.splash-name path { fill: none; stroke: var(--lamp); stroke-width: 11; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 1 1.1; animation: write 0.6s ease-in-out both; }
+.splash-name .n2 { animation: write 0.5s 0.55s ease-in-out both; }
+.splash-name .n3 { animation: write 0.45s 1s ease-out both; }
+@keyframes write { 0% { stroke-dashoffset: 1.05; opacity: 0; } 2% { opacity: 1; } to { stroke-dashoffset: 0; } }
+@keyframes arrive { from { opacity: 0; transform: translateY(40px) scale(0.4); } to { transform: none; } }
+@keyframes lift-now { to { opacity: 0; visibility: hidden; } }
+@keyframes lift { to { opacity: 0; visibility: hidden; } }
+@media print { .splash, .eva-say, .voice, .eva, .eva-thread { display: none; } }
+@media (prefers-reduced-motion: no-preference) {
+  .eva.hop svg { animation: hop 0.6s ease-out; }
+  .eva.held svg { animation: sway 0.5s ease-in-out infinite alternate; }
+  .eva[data-face="idle"] .idle { transform-box: fill-box; transform-origin: 50% 40%; animation: blink 5s infinite; }
+}
+@keyframes hop { 30% { transform: translateY(-22px) scale(0.96, 1.05); } 60% { transform: scale(1.07, 0.92); } }
+@keyframes sway { from { transform: rotate(-6deg); } to { transform: rotate(6deg); } }
+@keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.1); } }
 
 /* Docs, changelog and benchmarks */
 .inner, .layout { padding-top: var(--s-5); }
@@ -210,6 +262,7 @@ td:first-child code { overflow-wrap: normal; }
 .release h2 a { text-decoration: none; }
 
 @media (min-width: 720px) {
+  :root { --tuck: 0px; }
   .top-in { flex-wrap: nowrap; }
   .nav { order: 0; flex-basis: auto; column-gap: 20px; }
   .does { grid-template-columns: 1fr 1fr; }
@@ -230,7 +283,7 @@ td:first-child code { overflow-wrap: normal; }
   .track { grid-column: 2; grid-row: 1; }
   .case .diff { grid-column: 3; align-self: center; text-align: right; }
   .layout { display: grid; grid-template-columns: 12rem minmax(0, 46rem); gap: var(--s-5); }
-  .toc { position: sticky; top: var(--s-3); align-self: start; max-height: calc(100vh - 2 * var(--s-3)); overflow-y: auto; }
+  .toc { position: sticky; top: 76px; align-self: start; max-height: calc(100vh - 92px); overflow-y: auto; }
   .toc ul { display: block; }
 }
 
@@ -245,8 +298,8 @@ td:first-child code { overflow-wrap: normal; }
     .hero { height: calc(var(--h) + 170svh); view-timeline: --hero; }
     /* --text is where the text ends. --low pushes the hills down until the first ridge is under it:
        the ridge is 22% of the drawing's width above the bottom, and starts 150px lower. */
-    /* The header lies over the scene, so the hills show from the first moment. */
-    body:has(.hero) .top { position: absolute; inset: 0 0 auto; z-index: 2; background: none; }
+    /* The header lies over the scene, so the hills show from the first moment. It turns solid once you scroll. */
+    body:has(.hero) .top { position: fixed; inset: 0 0 auto; background: none; animation: tuck linear both; animation-timeline: scroll(root); animation-range: 0 120px; }
     .hero { margin-top: 0; }
     .stage { position: sticky; top: calc(100svh - var(--h)); height: var(--h); padding: 124px 0 0; --text: 692px; --low: max(0px, var(--text) + 24px - var(--h) + 0.22 * max(100vw, 1600px) - 150px); }
     .stage .wrap { z-index: 0; }
@@ -296,7 +349,7 @@ td:first-child code { overflow-wrap: normal; }
 
     @media (min-width: 960px) {
       .hero, .hero + .dawn { --h: max(100svh, 620px); }
-      .stage { --top: clamp(84px, 12svh, 120px); --title: clamp(3.6rem, min(6.6vw, 10.4svh), 5.75rem); --text: calc(var(--top) + 3.06 * var(--title) + 275px); padding-top: var(--top); }
+      .stage { --top: clamp(84px, 12svh, 120px); --title: clamp(3.6rem, min(6.6vw, 10.4svh), 5.75rem); --text: calc(var(--top) + 3.06 * var(--title) + 310px); padding-top: var(--top); }
       .hero h1 { font-size: var(--title); line-height: 1.02; }
       .lead { font-size: 1.28rem; }
       .window { animation: drift linear both; animation-timeline: --dawn; animation-range: cover; }
@@ -305,6 +358,9 @@ td:first-child code { overflow-wrap: normal; }
     }
   }
 }
+/* Tabbing to the first row brings it back. */
+.top:has(.brand:focus-visible, .langs :focus-visible) { top: 0; animation: none !important; background: var(--night) !important; }
+@keyframes tuck { to { background: var(--night); transform: translateY(calc(var(--tuck) * -1)); } }
 @keyframes climb { from { transform: translate(-50%, calc(var(--from) + var(--low, 0px))); } to { transform: translate(-50%, var(--to)); } }
 @keyframes leave { 70% { opacity: 1; } to { opacity: 0; transform: translateY(calc(var(--h) * 0.6)); } }
 @keyframes sink { from { transform: translate(-50%, 0); } to { transform: translate(-50%, var(--by)); } }

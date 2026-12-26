@@ -64,3 +64,6 @@ Formato: fecha · decisión · quién (usuario / Claude / acordado) · por qué
 2026-12-25 · la portada se anima con el scroll (luna, casa, colinas, sol) solo con CSS; sin soporte o con movimiento reducido queda quieta en su posición final · usuario (parallax) / Claude (cómo) · sin dependencias y liviano
 2026-12-25 · parallax con escena fija y seis capas, tomando como referencia el sitio de Firewatch · usuario (pidió ejemplos y más efecto) / Claude (cuál) · mover un poco las capas no se notaba
 2026-12-25 · el tema de EVA en la app pasa de consola gris con cian a la noche del sitio · usuario (cambiarlo) / Claude (cómo) · no combinaban
+2026-12-26 · EVA es un ovillo con moño: favicon con la cara contenta, pie con el ovillo y el nombre, personaje en la página y en Claude Code · usuario (elegirlo, arrastrarla, estados) / Claude (hilo que la trae, gestos) · necesitaba personalidad propia
+2026-12-26 · el encabezado del sitio queda fijo; en celular solo la fila de enlaces · usuario (se perdía) / Claude (cómo) · dos filas ocupan mucho
+2026-12-26 · EVA tiene voz (Selena en español) y el sitio una presentación en la primera visita · usuario (pedirlo, la voz) / Claude (habla solo si la tocan, se puede silenciar, Luna en inglés) · los navegadores no dejan sonar antes de un toque, y un sonido solo molesta
