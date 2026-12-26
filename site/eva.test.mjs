@@ -27,8 +27,8 @@ function element(size = {}) {
   }
 }
 
-function page({ stored = {}, splashing = false, reduced = true } = {}) {
-  const eva = element(), bubble = element(), button = element(), root = element({ clientWidth: 1200, lang: 'es' })
+function page({ stored = {}, splashing = false, reduced = true, width = 1200 } = {}) {
+  const eva = element(), bubble = element(), button = element(), root = element({ clientWidth: width, lang: 'es' })
   eva.dataset = { face: 'idle', lines: JSON.stringify(VOICE.es) }
   eva.querySelectorAll = () => []
   button.dataset = { on: 'unmute', off: 'mute' }
@@ -82,6 +82,13 @@ test('she goes with the pointer and returns to the nearest side when let go', ()
   drag(eva, [600, 300], [900, 300])
   eva.fire('pointerup')
   assert.ok(at()[0] > 1000, 'rests on the right')
+})
+
+test('on a phone she rests whole on either side', () => {
+  for (const place of ['left 0.5', 'right 0.5']) {
+    const { eva, at } = page({ width: 375, stored: { 'eva-place': place } })
+    assert.ok(at()[0] >= 0 && at()[0] + eva.offsetWidth <= 375, place)
+  }
 })
 
 test('shaking makes her dizzy, once', () => {
