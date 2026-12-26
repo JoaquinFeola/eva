@@ -19,11 +19,15 @@ Viven en `:root` de `site/style.css`. Acá va para qué se usa cada uno.
 ## Piezas
 - Ventanas "Anoche" y "Esta mañana", con `/clear` en el medio.
 - Recorrido de costos: una línea por caso, sol y luna sobre la misma escala. El importe va del lado de afuera de cada marca.
-- Las colinas del pie, en todas las páginas.
+- Las colinas del pie, en todas las páginas, con el ovillo contento y el nombre escrito con el hilo.
+- **EVA**: el ovillo que guarda el hilo de tu trabajo. El moño es el nudo para no olvidarse, con forma de brote. Descansa en un costado; se la puede arrastrar, y al soltarla el hilo la trae al costado más cercano. Sigue el puntero con los ojos, se sorprende, se marea si la sacuden y recuerda dónde la dejaron. Es la misma del favicon.
+- **Voz de EVA**: Selena en español y Luna en inglés, grabadas. Habla solo cuando la tocan, la arrastran o se copia un comando, nunca sola. Cada frase sale también en un globo, y el parlante del encabezado la silencia.
+- **Presentación**: en la primera visita, el hilo escribe "eva", aparece el ovillo y el hilo lo lleva a su costado. Dura 2,5 segundos, se salta con cualquier toque o tecla, y no aparece con `prefers-reduced-motion`.
+- El encabezado queda fijo. En el celular, al bajar, solo la fila de enlaces.
 - Dibujos y tipografías en `site/assets/`, con el paisaje separado en capas.
 
 ## Movimiento
-Lo mueve el scroll, solo en la portada, con CSS y sin JavaScript. Cuenta la misma historia que los colores:
+Lo mueve el scroll, solo en la portada, con CSS y sin JavaScript (EVA sí usa: `site/assets/eva.js`). Cuenta la misma historia que los colores:
 - **Noche**: la primera pantalla queda fija mientras el bosque sube por encima, en seis capas de colinas y pinos. La más lejana casi no se mueve y la más cercana cruza la pantalla. El título baja detrás de las colinas, sale la luna, se prende la casa y el cielo se aclara.
 - **Amanecer**: el sol sube detrás de `/clear`. En escritorio, las dos ventanas pasan a distinta velocidad. Hay nubes atrás.
 - **Día**: el sol y la luna de cada costo avanzan hasta su importe. Las nubes cruzan detrás del texto.

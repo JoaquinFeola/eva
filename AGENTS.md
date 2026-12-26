@@ -14,7 +14,7 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 - `benchmarks/`: `run.mjs` compares with and without EVA and writes `<version>.json`. Never edit the JSON by hand. The site reads it.
 - `plugins/eva/types/index.d.ts`: engine types.
 - `changelog/<version>.md`: release notes, one file per version (frontmatter `version`, `date`, `title`). Source for GitHub Releases and the site. `changelog/es/` has the Spanish versions, only for the site; one that is missing is shown in English.
-- `site/`: the GitHub Pages site. `build.mjs` turns README, changelog and benchmarks into `site/dist/` (gitignored), in English and in Spanish (`es/`); templates in `page.html`, its text in both languages in `i18n.mjs` (a new benchmark case needs a title there), styles in `style.css`, drawings and fonts in `assets/`, tests in `build.test.mjs`. No dependencies.
+- `site/`: the GitHub Pages site. `build.mjs` turns README, changelog and benchmarks into `site/dist/` (gitignored), in English and in Spanish (`es/`); templates in `page.html`, its text in both languages in `i18n.mjs` (a new benchmark case needs a title there), styles in `style.css`, drawings and fonts in `assets/`, EVA's behavior in `assets/eva.js`, what she says in `VOICE` (`i18n.mjs`, recorded by `voice.mjs` into `assets/voice/`: record again after changing a line), tests in `build.test.mjs` and `eva.test.mjs`. No dependencies.
 - `.github/workflows/release.yml` + `.github/scripts/changelog.mjs`: on push to main, runs the tests and then releases the plugin.json version if its tag doesn't exist; then publishes the site to Cloudflare with Wrangler (`site/wrangler.jsonc`, eva.altamaquina.com) and to Pages for old links. PRs run the tests and validate. Claude Code and Wrangler are pinned there: raise them on purpose.
 - `.eva/`: project memory (state, decisions, glossary, specs). `checkpoint.json` is written by EVA, don't edit.
 
@@ -25,7 +25,7 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 - Benchmarks: `node benchmarks/run.mjs` before a release that changes rules, skills or tools, with `--only <case>` for what the change affects (a full run can use up the 5-hour limit); copy its table to the changelog.
 - Bump `version` in `plugins/eva/.claude-plugin/plugin.json` on each release and add `changelog/<version>.md` (CI fails without it).
 - Check the changelog: `node .github/scripts/changelog.mjs`.
-- Site: `node --test site/build.test.mjs` and `node site/build.mjs`.
+- Site: `node --test site/build.test.mjs site/eva.test.mjs` and `node site/build.mjs`.
 
 ## Conventions
 - Run the commands above one at a time, never in parallel: on 2026-12-25 the browser tests, four browsers at once plus the plugin tests, coincided with a graphics card failure that restarted the user's computer. The browser tests have no concurrency on purpose.
