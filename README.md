@@ -33,7 +33,8 @@ Open a new session in your project. EVA is written for Opus as the main model an
 | Meters | Context, 5-hour and weekly usage, and cache, above the prompt and in the status line. |
 | Skills | `eva:product` before planning, `eva:design` before interface work, `eva:copy` before text people read. They load only when needed. |
 | Images | `generate_image` with Cloudflare, Codex or Gemini. EVA asks which one on every request, and Claude can also draw it as SVG or code. Codex and Gemini can start from an image you already have. |
-| Theme | A dark console look in the desktop app. |
+| Screen check | When a request changes a web screen, Claude asks before starting whether to check it at the end. If you say yes, it opens the screen, goes through its states and main action, and fixes what fails. |
+| Theme | A night look in the desktop app: stars, hills and a house with its light on. |
 
 ## Commands
 
@@ -47,10 +48,22 @@ Open a new session in your project. EVA is written for Opus as the main model an
 
 | File | Commit it? | What it holds |
 | --- | --- | --- |
-| `eva.json` | Yes | Scale, stack and image settings. |
+| `eva.json` | Yes | Scale, stack, image and screen check settings. |
 | `.eva/state.md`, `decisions.md`, `glossary.md`, `specs/` | Yes | The project memory. |
 | `.claude/settings.json` | Yes | Context limit and the project's plugins. |
 | `.eva/checkpoint.json`, `.eva/local.json` | No, already ignored | What happened last and what this machine installed. |
+
+## Screen check
+
+It needs Node and Chrome, Edge or Chromium installed, and it only opens pages on your computer: `localhost` or an `.html` file of the project. It looks at the screen at phone and desktop width and reports console errors, failed requests, content that does not fit, buttons that are hard to tap, controls without a name and steps that do not work.
+
+It runs without a window or your graphics card, one check at a time per session, and does not start with less than 1 GB of free memory (macOS does not report this reliably, so there it is not checked).
+
+If you said yes and the screen changed after the last check, or was never checked, EVA says so under the answer. To stop the question in a project, set this in `eva.json`; you can still ask for a check in your request:
+
+```json
+{ "verify": false }
+```
 
 ## Image providers
 
@@ -73,6 +86,7 @@ Keep keys in your environment, never in the repo. To choose which providers are 
 ```bash
 git clone https://github.com/JoaquinFeola/eva.git
 cd eva
+# one at a time: some of them open browsers
 claude plugin test plugins/eva           # tests
 node --test plugins/eva/browser/check.test.mjs   # screen check, needs Chrome, Edge or Chromium
 node real-test-cases/verify.mjs          # stack detection on sample projects
@@ -91,7 +105,7 @@ claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__g
 node benchmarks/run.mjs
 ```
 
-The site ([joaquinfeola.github.io/eva](https://joaquinfeola.github.io/eva/)) is in English and Spanish, built from this README, `changelog/`, `benchmarks/` and their Spanish versions (`README.es.md`, `changelog/es/`, `benchmarks/README.es.md`). The site's own text is in `site/i18n.mjs`. To build and preview it locally, then open `site/dist/index.html`:
+The site ([eva.altamaquina.com](https://eva.altamaquina.com/)) is in English and Spanish, built from this README, `changelog/`, `benchmarks/` and their Spanish versions (`README.es.md`, `changelog/es/`, `benchmarks/README.es.md`). The site's own text is in `site/i18n.mjs`. To build and preview it locally, then open `site/dist/index.html`:
 
 ```bash
 node --test site/build.test.mjs
@@ -100,8 +114,8 @@ node site/build.mjs
 
 The mod is in [plugins/eva/hooks/register.tsx](plugins/eva/hooks/register.tsx). [AGENTS.md](AGENTS.md) has the layout and conventions. The project docs in `.eva/` are in Spanish.
 
-To release, bump `version` in `plugins/eva/.claude-plugin/plugin.json` and add `changelog/<version>.md`, with its Spanish version in `changelog/es/`. A push to `main` runs the tests and, if they pass, publishes the release and the site. Past versions are in [Releases](https://github.com/JoaquinFeola/eva/releases).
+To release, bump `version` in `plugins/eva/.claude-plugin/plugin.json` and add `changelog/<version>.md`, with its Spanish version in `changelog/es/`. A push to `main` runs the tests and, if they pass, publishes the release and the site. The site goes to Cloudflare with Wrangler (`site/wrangler.jsonc`), and to GitHub Pages so old links keep working. The repository needs two secrets under Settings > Secrets and variables > Actions: `CLOUDFLARE_API_TOKEN`, made from the "Edit Cloudflare Workers" template for the `altamaquina.com` zone, and `CLOUDFLARE_ACCOUNT_ID`. Past versions are in [Releases](https://github.com/JoaquinFeola/eva/releases).
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The site's fonts, Young Serif and Figtree, are under the SIL Open Font License (in `site/assets/`).

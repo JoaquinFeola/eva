@@ -1,6 +1,6 @@
 # EVA 2.0 · verificación de pantallas
 
-Estado: etapa 1 hecha en Windows el 2026-12-25; falta correrla en Linux (el workflow ya la incluye).
+Estado: etapas 1 y 2 hechas el 2026-12-25, probadas en Windows (Edge) y Linux (Chrome). Etapa 3 escrita el mismo día, con tests; falta verla en una sesión real.
 
 ## Para quién y para qué
 Para quien construye un producto web con Claude Code y hoy hace de tester: Claude dice "listo", la persona abre la app y encuentra un botón que no responde, un error en consola o una pantalla rota en el teléfono. Con la 2.0, EVA ofrece abrir la pantalla antes de cerrar; si la persona acepta, corrige lo que falla y dice qué comprobó y qué no.
@@ -13,7 +13,7 @@ Es una versión mayor porque cambia cuándo EVA da un trabajo por terminado.
 3. Lo que falla se corrige y se vuelve a verificar, con un máximo de 2 rondas. Si algo sigue mal, el cierre lo dice.
 4. El cierre dice en una línea qué se comprobó ("Verificada en teléfono y escritorio, con sus 4 estados"). Nunca dice que verificó algo que no corrió.
 5. Si no se puede verificar (sin navegador, la app no levanta, hace falta iniciar sesión), Claude dice el motivo y qué hacer. No bloquea el trabajo.
-6. Si la persona aceptó y la pantalla cambió después de la última verificación, o nunca se verificó, EVA lo muestra debajo de la respuesta: "EVA: screen not checked since the last change." Sale de lo que pasó de verdad, sin depender de lo que diga el modelo.
+6. Si la persona aceptó y la pantalla cambió después de la última verificación, o nunca se verificó, EVA lo muestra debajo de la respuesta: "EVA: screen not checked since the last change." Sale de lo que pasó de verdad, sin depender de lo que diga el modelo. La pregunta se reconoce por su encabezado, `EVA check`, y el sí por ser la primera opción. Si el pedido ya decía que la verifique, cuenta desde la primera vez que corre la herramienta: si nunca corre, no hay aviso. Tampoco se ven los cambios hechos por terminal ni los de scripts sueltos (`.js`, `.ts`).
 7. Se cumple la medición de "Cómo se decide si sirve".
 
 ## Qué queda afuera
@@ -29,11 +29,11 @@ Dos capas, de la barata a la cara:
 1. **Comprobación mecánica, sin gastar modelo.** Una herramienta de EVA abre la pantalla y devuelve texto: errores de consola, pedidos fallidos, desborde horizontal, controles sin nombre accesible, objetivos táctiles de menos de 44 px, pasos que no encontraron su elemento.
 2. **Mirada del modelo.** La herramienta guarda capturas y devuelve sus rutas. Claude abre las que necesita para juzgar el diseño, normalmente una por ancho. No recibe todas las imágenes de entrada, porque cada una ocupa contexto.
 
-**Navegador**: el que ya está instalado (Chrome, Edge o Chromium), sin ventana y con un perfil temporal que se borra al terminar. Se maneja con Node, sin dependencias, por una tubería privada: no abre un puerto y el navegador se cierra solo si EVA se corta. En Windows con Node 24 y Edge, dos anchos con captura tardan unos 2 s. Falta probar macOS y Linux.
+**Navegador**: el que ya está instalado (Chrome, Edge o Chromium), sin ventana y con un perfil temporal que se borra al terminar. Se maneja con Node, sin dependencias, por una tubería privada: no abre un puerto y el navegador se cierra solo si EVA se corta. En Windows con Node 24 y Edge, dos anchos con captura tardan unos 2 s. En Linux pasa con el Chrome del workflow. Falta probar macOS.
 
 **Quién levanta la app**: Claude, con su propia terminal y sus permisos de siempre. La herramienta recibe solo la dirección. Si ejecutara comandos, sería una forma de saltear el permiso de Bash.
 
-**Estados sin tocar la app**: la herramienta puede demorar, hacer fallar o reemplazar respuestas de red de la pantalla, así se ven carga, error y vacío sin agregar código de prueba al producto. No alcanza a lo que se renderiza en el servidor; en ese caso el estado se informa como no comprobado.
+**Estados sin tocar la app**: la herramienta puede demorar, hacer fallar o reemplazar respuestas de red de la pantalla, así se ven carga, error y vacío sin agregar código de prueba al producto. No alcanza a lo que se renderiza en el servidor: si ningún pedido coincide, el estado se informa como no comprobado. "fail" responde 500, para encontrar también el código que no mira si la respuesta salió bien. En ese estado no se cuentan los `console.error` de la página, porque avisar de la falla es lo correcto; una excepción sin atrapar sí se cuenta.
 
 ## Contratos
 ### Herramienta `mcp__eva__check_screen`
@@ -45,7 +45,8 @@ type Input = {
     path?: string           // si la app ya tiene cómo mostrarlo: ?estado=vacio
     network?: { match: string; do: 'delay' | 'fail' | { json: unknown } }
   }>
-  steps?: Array<            // la acción principal, sobre el estado ideal
+  steps?: Array<            // la acción principal, sobre el estado ideal, una sola vez y en el ancho menor;
+                            // un paso puede juntar varias: { click, expect }
     | { click: string }     // texto visible o selector
     | { type: string; into: string }
     | { expect: string }    // texto que tiene que aparecer
@@ -56,6 +57,8 @@ type Input = {
 Devuelve texto: un resumen por estado y ancho, los problemas encontrados con su elemento, lo que no se pudo comprobar y las rutas de las capturas.
 
 Límites: 6 estados, 3 anchos, 15 pasos y 60 s por llamada. Pasado el tiempo, devuelve lo que alcanzó a ver y lo dice.
+
+Carga: una verificación por vez en cada sesión, 2 pestañas a la vez, cada una se cierra al terminar, sin usar la placa de video, y no abre nada con menos de 1 GB de memoria libre (en macOS ese dato no sirve y no se mira).
 
 ### Seguridad
 - `target` solo acepta `localhost`, `127.0.0.1`, `[::1]`, `*.localhost` o un archivo dentro del proyecto, sin `..` ni enlaces que salgan de él. Una redirección a otro host corta la verificación.
@@ -70,8 +73,8 @@ Límites: 6 estados, 3 anchos, 15 pasos y 60 s por llamada. Pasado el tiempo, de
 Node y Chrome, Edge o Chromium. Si falta algo, la herramienta devuelve qué instalar.
 
 ## Archivos
-- `plugins/eva/hooks/screen.ts` (nuevo, puro): validación de `target`, límites, qué archivos cuentan como pantalla, armado del informe.
-- `plugins/eva/browser/check.mjs` (nuevo): abre el navegador y ejecuta la verificación. Corre con `node`, recibe el pedido por stdin y devuelve JSON.
+- `plugins/eva/hooks/screen.ts` (nuevo, puro): armado del informe y, en la etapa 3, qué archivos cuentan como pantalla.
+- `plugins/eva/browser/check.mjs` (nuevo): valida `target` y los límites, abre el navegador y ejecuta la verificación. Corre con `node`, recibe el pedido por stdin y devuelve JSON.
 - `plugins/eva/hooks/register.tsx`: herramienta, regla con la pregunta, registro de la respuesta, seguimiento de archivos de pantalla, aviso, línea en `/eva`.
 - `plugins/eva/hooks/register.test.ts` y `plugins/eva/browser/check.test.mjs` con páginas rotas a propósito.
 - `plugins/eva/skills/design/SKILL.md`: "Check before saying done" pasa a usar la herramienta.

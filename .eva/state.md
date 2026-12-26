@@ -1,33 +1,31 @@
-# State · 2026-12-25
+# State · 2026-12-25 (written by EVA on compaction)
 
 ## Doing
-2.0 en curso (`.eva/specs/eva-2.0.md`); la verificación se pregunta en cada tarea (usuario). 1.11.0 publicada el 2026-12-25: referencia en `generate_image`, Codex guarda imágenes en Windows, sitio nuevo en inglés y español.
+El usuario eligió la propuesta 2, la noche. Ya está aplicada en todo `site/` (inglés y español), con tests y revisión en 375 y 1440 px. Le gustó y pidió parallax: agregado con CSS (`animation-timeline`), sin JavaScript. El tema de la app también pasó a la noche. El usuario aprobó la landing y el tema el 2026-12-25. Commiteado en `check-screen`, sin subir ni publicar. Diseño guardado en `.eva/design/` (v1).
 
 ## Next steps
-- Etapa 1 de la 2.0 hecha en Windows (`plugins/eva/browser/check.mjs`, 26 tests), sin commitear. Falta verla en Linux con un PR.
-- Etapa 2: herramienta `check_screen` con estados y pasos.
-- Gemini con referencia sin probar de verdad: no hay `GEMINI_API_KEY` en este equipo.
-- Roadmap (acordado 2026-12-25):
-  1. 1.11.0: referencia en `generate_image` (README y prueba real) + landing nueva en inglés y español.
-  2. 2.0, spec en `.eva/specs/eva-2.0.md`: EVA verifica sola lo que construye (levanta la app, recorre pantallas y estados vacío/carga/error, corrige antes de decir "listo"). Definir cuándo corre, costo y límites.
-  3. 2.0, construcción: primero proyectos web, medida con evals y benchmarks con y sin verificación.
-  4. Después: verificación para otros stacks, memoria entre proyectos, video si aparece proveedor.
+- Probar la landing en Firefox y Safari.
+- Subir `check-screen` cuando el usuario lo diga. El sitio se publica al llegar a main.
+- 2.1: definir los estándares (`craft.md`) y seguir con la etapa 1 de la spec.
+- 2.0: prueba en una sesión real (pospuesta por el usuario) y etapa 4, medición.
 
 ## Blockers
 Ninguno.
 
 ## Active spec or plan
-`.eva/specs/landing.md` (al día); `.eva/specs/eva-2.0.md` (borrador)
+`.eva/specs/eva-2.1-design.md` (borrador, etapa 0); `.eva/specs/eva-2.0.md` (etapas 1 a 3 hechas, 2 y 3 en el PR 2, falta medir)
 
 ## Decisions this session
-- `reference` solo para Codex y Gemini; Cloudflare se rechaza y no se ofrece · Claude · FLUX schnell es solo texto a imagen
-- Releases automáticas desde `changelog/<version>.md` en cada push a main · Claude · alimentan la landing por versión
-- `generate_image` pregunta en cada pedido (proveedores listos o Claude), sin fallback · usuario · elegir cada vez
-- Todo proyecto con README completo y al día · usuario · imprescindible para desarrolladores
-- Evals en `plugins/eva/evals`, a mano y sin Bash · Claude · Windows sin sandbox y gastan límite
-- Benchmarks con y sin EVA guardados por versión en `benchmarks/<version>.json` y en el changelog · usuario (por versión) / Claude (formato) · mostrarlos en la landing
-- Delegar solo la escritura grande y definida; las auditorías las hace el principal · Claude · medido
-- EVA escribe tests sin que se pidan, aunque cueste más · usuario · código probado
-- References de diseño de lectura obligatoria · usuario (pedirlas) / Claude (contenido) · como opcionales no se abrían
-- Tests en el workflow con Claude Code fijo en 2.1.346 · usuario (sumarlos) / Claude (versión fija) · que nada roto se publique
-- Landing estática sin dependencias en GitHub Pages · Claude · cero mantenimiento (el estilo visual se rediseña en 1.11.0)
+- Comandos pesados de a uno; la verificación abre 2 pestañas, sin placa de video y con 1 GB libre · usuario (que no pase en ninguna PC) / Claude (cómo) · el equipo se reinició durante los tests
+- La verificación se pregunta una vez por pedido, antes de empezar · usuario (preguntar) / Claude (cuándo) · control en cada tarea
+- La pregunta se reconoce por el encabezado `EVA check` y el sí por la primera opción · Claude · funciona en cualquier idioma
+- PR 2 sin mergear hasta la 2.0 · Claude · desde main se instalaría a medias
+- El estilo lo elige la persona entre direcciones dibujadas y se guarda por versión en `.eva/design/` · usuario (elegir, guardar) / Claude (cómo) · las pantallas salen correctas pero no lindas
+- La prueba de estilos se hace con la landing de EVA · usuario · prefirió eso a otra app
+- Toda pregunta con opciones deja una salida libre · usuario · una lista cerrada le complicaba
+- PR desde el Chrome del usuario · usuario · no hay `gh`
+
+If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: C:\Users\Joaquin\.claude\projects\C--Users-Joaquin-Desktop-projects-EVA\500b29ce-7458-4b43-9bd0-10334de458dc.jsonl
+Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.
+
+The messages after this summary are the most recent messages from before compaction, kept verbatim. The summary was written without seeing them, so something it says has not happened yet may already have happened in them.

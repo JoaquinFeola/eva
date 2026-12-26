@@ -7,10 +7,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="light">
-<meta name="theme-color" content="#ffd21f">
+<meta name="theme-color" content="#0c1438">
 <title>{{title}}</title>
 <meta name="description" content="{{description}}">
 {{alternates}}
+<link rel="icon" href="{{assets}}assets/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="{{assets}}style.css">
 </head>
 <body>
@@ -26,6 +27,7 @@
 {{main}}
 </main>
 <footer class="foot">
+<img class="land" src="{{assets}}assets/hills-foot.svg" alt="" width="1600" height="260">
 <div class="wrap foot-in">
 <p>EVA {{version}} · {{license}} · <a href="{{repo}}">GitHub</a> · {{builtWith}}</p>
 </div>
@@ -36,46 +38,66 @@
 
 <template data-name="home">
 <section class="hero" aria-labelledby="hero-h">
+<div class="stage">
+<img class="stars" src="{{assets}}assets/stars.svg" alt="" width="1600" height="640">
+<div class="glow"></div>
+<img class="moonrise" src="{{assets}}assets/moon.svg" alt="" width="126" height="130">
+<div class="hill h1"><img src="{{assets}}assets/hills-1.svg" alt="" width="1600" height="420"></div>
 <div class="wrap">
 <h1 id="hero-h">{{heroTitle}}</h1>
 <p class="lead">{{heroLead}}</p>
 <div class="install">
-<pre tabindex="0"><code id="install">claude plugin marketplace add JoaquinFeola/eva
+<pre tabindex="0"><code>claude plugin marketplace add JoaquinFeola/eva
 claude plugin install eva@eva</code></pre>
-<button type="button" id="copy" hidden data-done="{{copied}}" data-failed="{{copyFailed}}" aria-live="polite">{{copy}}</button>
+<button type="button" hidden data-done="{{copied}}" data-failed="{{copyFailed}}" aria-live="polite">{{copy}}</button>
 </div>
 <p class="needs">{{heroNeeds}}</p>
 </div>
+<div class="hill h2"><img src="{{assets}}assets/hills-2.svg" alt="" width="1600" height="420"></div>
+<div class="hill h3"><img src="{{assets}}assets/hills-3.svg" alt="" width="1600" height="420"></div>
+<div class="hill h4"><img src="{{assets}}assets/hills-4.svg" alt="" width="1600" height="420"><img class="light" src="{{assets}}assets/light.svg" alt="" width="300" height="300"></div>
+<div class="hill h5"><img src="{{assets}}assets/hills-5.svg" alt="" width="1600" height="480"></div>
+<div class="hill h6"><img src="{{assets}}assets/hills-6.svg" alt="" width="1600" height="480"></div>
+</div>
 </section>
 
-<section class="wrap block" aria-labelledby="relay-h">
+<section class="dawn" aria-labelledby="relay-h">
+<div class="sunrise"></div>
+<img class="cloud c1" src="{{assets}}assets/cloud.svg" alt="" width="420" height="130">
+<img class="cloud c2" src="{{assets}}assets/cloud.svg" alt="" width="420" height="130">
+<div class="wrap">
 <h2 id="relay-h">{{relayTitle}}</h2>
 <p class="intro">{{relayLead}}</p>
 <ol class="relay">
-<li>
+<li class="window night">
 <h3>{{relayFirst}}</h3>
+<div>
 <p>{{relayFirstText}}</p>
+<p class="saved">{{relaySaved}}</p>
+</div>
 </li>
-<li>
-<h3>{{relayFile}}</h3>
-<pre class="state" tabindex="0">{{relayFileText}}</pre>
-<p class="quiet">{{relayFileNote}}</p>
-</li>
-<li>
-<p class="cut"><code>/clear</code></p>
+<li class="gap"><code>/clear</code><span>{{relayGap}}</span></li>
+<li class="window day">
 <h3>{{relaySecond}}</h3>
+<div>
 <p>{{relaySecondText}}</p>
+<dl>{{relayAnswer}}</dl>
+</div>
 </li>
 </ol>
-<h3 class="steps-h">{{relaySteps}}</h3>
-<dl class="steps">
-{{stepRows}}
-</dl>
+<p class="fact">{{fact}}<small>{{factDetail}}</small></p>
+</div>
 </section>
 
+<div class="daylight">
+<img class="cloud c3" src="{{assets}}assets/cloud.svg" alt="" width="420" height="130">
+<img class="cloud c4" src="{{assets}}assets/cloud.svg" alt="" width="420" height="130">
+<img class="cloud c5" src="{{assets}}assets/cloud.svg" alt="" width="420" height="130">
+<img class="cloud c6" src="{{assets}}assets/cloud.svg" alt="" width="420" height="130">
 <section class="wrap block" aria-labelledby="cost-h">
 <h2 id="cost-h">{{costTitle}}</h2>
 <p class="intro">{{costLead}}</p>
+{{key}}
 <ul class="cases">
 {{cases}}
 </ul>
@@ -102,38 +124,56 @@ claude plugin install eva@eva</code></pre>
 </ul>
 <p class="after"><a href="changelog/">{{latestLink}}</a></p>
 </section>
+
+</div>
+
+<section class="dusk" aria-labelledby="close-h">
+<img class="stars" src="{{assets}}assets/stars.svg" alt="" width="1600" height="640">
+<div class="sunset"></div>
+<div class="hill"><img src="{{assets}}assets/hills-dusk.svg" alt="" width="1600" height="420"></div>
+<img class="moonrise" src="{{assets}}assets/moon.svg" alt="" width="126" height="130">
+<div class="wrap">
+<h2 id="close-h">{{closeTitle}}</h2>
+<div class="install">
+<pre tabindex="0"><code>claude plugin marketplace add JoaquinFeola/eva
+claude plugin install eva@eva</code></pre>
+<button type="button" hidden data-done="{{copied}}" data-failed="{{copyFailed}}" aria-live="polite">{{copy}}</button>
+</div>
+<p class="needs">{{heroNeeds}}</p>
+</div>
+</section>
 <script>
-(function () {
-  var button = document.getElementById('copy')
+document.querySelectorAll('.install').forEach(function (box) {
   if (!navigator.clipboard) return
+  var button = box.querySelector('button')
   var label = button.textContent
   button.hidden = false
   button.addEventListener('click', function () {
-    navigator.clipboard.writeText(document.getElementById('install').textContent).then(
+    navigator.clipboard.writeText(box.querySelector('code').textContent).then(
       function () { button.textContent = button.dataset.done },
       function () { button.textContent = button.dataset.failed }
     ).then(function () { setTimeout(function () { button.textContent = label }, 2000) })
   })
-})()
+})
 </script>
+</template>
+
+<template data-name="key">
+<p class="key" aria-hidden="true"><span><i class="sun"></i>{{withEva}}</span><span><i class="moon"></i>{{without}}</span><span>{{cheaper}}</span></p>
 </template>
 
 <template data-name="case">
 <li class="case">
 <div class="case-head">
 <h3>{{title}}</h3>
-<p class="quiet">{{score}}</p>
+<p>{{score}}</p>
 </div>
-<div class="case-data">
-{{description}}
-<dl class="bars">
-<div><dt>{{withEva}}</dt><dd><span class="bar with" style="--w:{{withWidth}}"></span><span class="num">{{withCost}}</span></dd></div>
-<div><dt>{{without}}</dt><dd><span class="bar" style="--w:{{withoutWidth}}"></span><span class="num">{{withoutCost}}</span></dd></div>
+<dl class="track">
+<div class="{{withSide}}" style="--at:{{withAt}}"><dt>{{withEva}}</dt><dd><i class="sun"></i><span>{{withCost}}</span></dd></div>
+<div class="{{withoutSide}}" style="--at:{{withoutAt}}"><dt>{{without}}</dt><dd><i class="moon"></i><span>{{withoutCost}}</span></dd></div>
 </dl>
-{{note}}
-{{meta}}
-</div>
 <p class="diff">{{diff}}</p>
+{{details}}
 </li>
 </template>
 
@@ -160,6 +200,7 @@ claude plugin install eva@eva</code></pre>
 <div class="wrap inner">
 <h1>{{benchmarksHeading}}</h1>
 <p class="intro">{{benchmarksLead}}</p>
+{{key}}
 <h2 id="results-real">{{realHeading}}</h2>
 <ul class="cases">
 {{realCases}}

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300" width="300" height="300">
+<defs><radialGradient id="g"><stop stop-color="#ffd98a" stop-opacity=".5"/><stop offset=".35" stop-color="#ffd98a" stop-opacity=".16"/><stop offset="1" stop-color="#ffd98a" stop-opacity="0"/></radialGradient></defs>
+<rect x="132" y="133" width="36" height="34" rx="3" fill="#ffd98a"/>
+<path stroke="#0a1030" stroke-width="3" d="M150 133v34M132 150h36"/>
+<circle cx="150" cy="150" r="150" fill="url(#g)"/>
+</svg>

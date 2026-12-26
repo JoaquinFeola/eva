@@ -24,7 +24,8 @@ const runs = Number(flag("--runs", 3));
 const only = flag("--only");
 const model = flag("--model", "opus");
 const hint = flag("--hint", ""); // text added to the request, to try out instructions with --dry
-const PARALLEL = 3;
+// Each session is a full Claude Code that may run tests and builds. One at a time, so the computer stays usable.
+const PARALLEL = 1;
 
 function run(command, args, options = {}) {
   return new Promise((resolve) => {

@@ -106,6 +106,16 @@ test('the built site has both languages and no broken links', () => {
     const pages = build({ repoRoot, outDir, templateFile: path.join(here, 'page.html'), cssFile: path.join(here, 'style.css') })
     assert.equal(pages.length, 8)
     const html = Object.fromEntries(pages.map((p) => [p, readFileSync(path.join(outDir, p), 'utf8')]))
+    const css = readFileSync(path.join(outDir, 'style.css'), 'utf8')
+    for (const [, url] of css.matchAll(/url\(([^)]+)\)/g)) assert.ok(existsSync(path.join(outDir, url)), url)
+    assert.match(html['index.html'], /With EVA it answers in [\d.]+ steps?\. Without EVA, in [\d.]+\./)
+    assert.match(html['es/index.html'], /Con EVA responde en [\d,]+ pasos?\. Sin EVA, en [\d,]+\./)
+    const tracks = [...html['benchmarks/index.html'].matchAll(/class="(low|high)" style="--at:([\d.]+)"/g)]
+    assert.ok(tracks.length > 0)
+    for (let i = 0; i < tracks.length; i += 2) {
+      const at = Object.fromEntries(tracks.slice(i, i + 2).map((m) => [m[1], Number(m[2])]))
+      assert.ok(at.low <= at.high, 'the cheaper side is on the left')
+    }
     for (const [name, text] of Object.entries(html)) {
       assert.match(text, new RegExp(`<html lang="${name.startsWith('es/') ? 'es' : 'en'}">`))
       assert.ok(!/\{\{|undefined|NaN/.test(text), `${name}: unfilled value`)

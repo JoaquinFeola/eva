@@ -1,0 +1,10 @@
+// The site on Cloudflare: static files only, no Worker code. The release workflow deploys it.
+{
+  "name": "eva-site",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "./dist" },
+  // Cloudflare creates the DNS record and the certificate of this subdomain on the first deploy.
+  "routes": [{ "pattern": "eva.altamaquina.com", "custom_domain": true }],
+  "workers_dev": false,
+  "preview_urls": false
+}

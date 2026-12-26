@@ -33,7 +33,8 @@ Abre una sesión nueva en tu proyecto. EVA está escrita para usar Opus como mod
 | Medidores | Contexto, uso de 5 horas y semanal, y caché, sobre el prompt y en la línea de estado. |
 | Skills | `eva:product` antes de planificar, `eva:design` antes de trabajar en interfaces, `eva:copy` antes de escribir textos para personas. Se cargan solo cuando hacen falta. |
 | Imágenes | `generate_image` con Cloudflare, Codex o Gemini. EVA pregunta cuál en cada pedido, y Claude también puede dibujarla en SVG o código. Codex y Gemini pueden partir de una imagen que ya tengas. |
-| Tema | Un aspecto de consola oscura en la app de escritorio. |
+| Verificación de pantalla | Cuando un pedido cambia una pantalla web, Claude pregunta antes de empezar si la verifica al terminar. Si dices que sí, abre la pantalla, recorre sus estados y la acción principal, y corrige lo que falla. |
+| Tema | Un aspecto de noche en la app de escritorio: estrellas, colinas y una casa con la luz prendida. |
 
 ## Comandos
 
@@ -47,10 +48,22 @@ Abre una sesión nueva en tu proyecto. EVA está escrita para usar Opus como mod
 
 | Archivo | ¿Va en git? | Qué guarda |
 | --- | --- | --- |
-| `eva.json` | Sí | Escala, stack y configuración de imágenes. |
+| `eva.json` | Sí | Escala, stack y configuración de imágenes y de la verificación de pantalla. |
 | `.eva/state.md`, `decisions.md`, `glossary.md`, `specs/` | Sí | La memoria del proyecto. |
 | `.claude/settings.json` | Sí | Límite de contexto y plugins del proyecto. |
 | `.eva/checkpoint.json`, `.eva/local.json` | No, ya están ignorados | Lo último que pasó y lo que instaló este equipo. |
+
+## Verificación de pantalla
+
+Necesita Node y Chrome, Edge o Chromium instalados, y solo abre páginas de tu equipo: `localhost` o un archivo `.html` del proyecto. Mira la pantalla en ancho de teléfono y de escritorio, e informa errores de consola, pedidos fallidos, contenido que no entra, botones difíciles de tocar, controles sin nombre y pasos que no funcionan.
+
+Funciona sin ventana y sin usar la placa de video, hace una verificación por vez en cada sesión y no empieza con menos de 1 GB de memoria libre (macOS no informa bien ese dato, así que ahí no se controla).
+
+Si dijiste que sí y la pantalla cambió después de la última verificación, o nunca se verificó, EVA lo avisa debajo de la respuesta. Para que no pregunte en un proyecto, pon esto en `eva.json`; igual puedes pedir la verificación en tu mensaje:
+
+```json
+{ "verify": false }
+```
 
 ## Proveedores de imágenes
 
@@ -73,6 +86,7 @@ Guarda las claves en tu entorno, nunca en el repositorio. Para elegir qué prove
 ```bash
 git clone https://github.com/JoaquinFeola/eva.git
 cd eva
+# de a uno: algunos abren navegadores
 claude plugin test plugins/eva           # tests
 node --test plugins/eva/browser/check.test.mjs   # verificación de pantalla, necesita Chrome, Edge o Chromium
 node real-test-cases/verify.mjs          # detección de stack en proyectos de ejemplo
@@ -91,7 +105,7 @@ claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__g
 node benchmarks/run.mjs
 ```
 
-El sitio ([joaquinfeola.github.io/eva](https://joaquinfeola.github.io/eva/es/)) está en inglés y español. Se construye con el README, `changelog/`, `benchmarks/` y sus versiones en español (`README.es.md`, `changelog/es/`, `benchmarks/README.es.md`). Los textos propios del sitio están en `site/i18n.mjs`. Para construirlo y verlo en tu equipo, abriendo después `site/dist/index.html`:
+El sitio ([eva.altamaquina.com](https://eva.altamaquina.com/es/)) está en inglés y español. Se construye con el README, `changelog/`, `benchmarks/` y sus versiones en español (`README.es.md`, `changelog/es/`, `benchmarks/README.es.md`). Los textos propios del sitio están en `site/i18n.mjs`. Para construirlo y verlo en tu equipo, abriendo después `site/dist/index.html`:
 
 ```bash
 node --test site/build.test.mjs
@@ -100,8 +114,8 @@ node site/build.mjs
 
 El mod está en [plugins/eva/hooks/register.tsx](plugins/eva/hooks/register.tsx). [AGENTS.md](AGENTS.md) explica la estructura y las convenciones. Los documentos del proyecto en `.eva/` están en español.
 
-Para publicar una versión, sube `version` en `plugins/eva/.claude-plugin/plugin.json` y agrega `changelog/<version>.md`, con su versión en español en `changelog/es/`. Un push a `main` ejecuta los tests y, si pasan, publica la versión y el sitio. Las versiones anteriores están en [Releases](https://github.com/JoaquinFeola/eva/releases).
+Para publicar una versión, sube `version` en `plugins/eva/.claude-plugin/plugin.json` y agrega `changelog/<version>.md`, con su versión en español en `changelog/es/`. Un push a `main` ejecuta los tests y, si pasan, publica la versión y el sitio. El sitio va a Cloudflare con Wrangler (`site/wrangler.jsonc`), y a GitHub Pages para que los enlaces viejos sigan funcionando. El repositorio necesita dos secretos en Settings > Secrets and variables > Actions: `CLOUDFLARE_API_TOKEN`, creado con la plantilla "Edit Cloudflare Workers" para la zona `altamaquina.com`, y `CLOUDFLARE_ACCOUNT_ID`. Las versiones anteriores están en [Releases](https://github.com/JoaquinFeola/eva/releases).
 
 ## Licencia
 
-[MIT](LICENSE)
+[MIT](LICENSE). Las tipografías del sitio, Young Serif y Figtree, están bajo la SIL Open Font License (en `site/assets/`).

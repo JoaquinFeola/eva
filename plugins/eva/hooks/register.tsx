@@ -30,6 +30,7 @@ import {
 } from './bridges'
 import type { ImageProvider, Reference } from './bridges'
 import { LOOK, LOOK_PLAIN, LOOK_PROBLEMS, SCENE } from './look'
+import { CHECK_HEADER, CHECK_NOTICE, checkAnswer, isCheckOwed, isScreenFile, newWatch, parseScreenAnswer, screenReport } from './screen'
 import {
   CATALOG,
   CATALOG_PLUGINS,
@@ -68,6 +69,9 @@ const PROJECT_SETTINGS = '.claude/settings.json'
 const SETUP_TOOL = 'project_setup'
 const START_TOOL = 'project_start'
 const IMAGE_TOOL = 'generate_image'
+const SCREEN_TOOL = 'check_screen'
+// The script stops at 60 s and closes the browser; this is for when it does not.
+const SCREEN_TIMEOUT_MS = 90_000
 const MCP_JSON = '.mcp.json'
 const INSTALLABLE = [...CATALOG_PLUGINS, ...MCP_NAMES]
 const ARCHITECTURE: Record<(typeof SCALES)[number], string> = {
@@ -107,7 +111,12 @@ A spec answers, in order: for whom and why; what done means (verifiable); what i
 The user and the problem first, the stack second. Architecture proportional to the real size: the simplest thing that works, split when it hurts. Security: validate input, secrets out of the code. UX: empty, loading and error states. No AI slop: no generic templates, no purple gradients, no "just in case" abstractions.
 New behavior comes with its tests without being asked: in the runner the project uses, or the one built into its language. Ask before adding a test dependency.
 Every project has a README that someone new can follow: what it is, how to install, run and use it. After any code change, however small, open README.md before you finish: a new or changed option, command, environment variable, requirement or step goes in there as part of the same task, without being asked.
+This is the user's computer and they are using it: run heavy commands (test suites, builds, browsers, dev servers, other agent sessions) one at a time, never in parallel, even if something suggests it to go faster. Stop what you started when you are done with it. If the computer hangs, restarts or runs out of memory, do not repeat the command: say what was running and ask.
 Before planning a feature or a new project, load the eva:product skill; before UI work, eva:design; before user-facing text, eva:copy.
+
+## Screen check
+When a request will create or visibly change a web screen, ask once, before starting, whether to check it when it is done: an AskUserQuestion question with the header \`${CHECK_HEADER}\` exactly, yes as the first option and no as the second, in the same call as any other question you have. The answer holds for that request, not for later ones. Do not ask when the request already says to check it or not to, when nothing visible changes (backend, tests, docs), for a wording tweak, or when nobody can answer.
+If it is wanted: when the screen is done, start the app and call \`mcp__eva__${SCREEN_TOOL}\` (load it with ToolSearch if needed) with the states the screen has and its main action. Fix what fails and check again, 2 rounds at most. Your last message says in one line what was checked, and what was not and why. Never say a screen was checked if the tool did not run.
 
 ## Memory (${DIR}/)
 - \`${GLOSSARY}\`: use the terms exactly. A new product term: add it.
@@ -131,7 +140,7 @@ const IMPLEMENTER_PROMPT = `You are EVA's implementer. You carry out a spec or p
 - Follow the spec to the letter: files, contracts and glossary names (.eva/glossary.md). Do not redesign.
 - If the spec is ambiguous or contradicts the code, stop and return the concrete question instead of guessing.
 - Code without "just in case" abstractions, comments that restate the code, or empty layers.
-- When done, verify (tests, build, or whatever the definition of done says).
+- When done, verify (tests, build, or whatever the definition of done says). Run heavy commands one at a time, never in parallel, and stop what you started: the user is using this computer.
 Final answer, at most 12 lines: files touched, verification result, what is left.`
 
 type Checkpoint = {
@@ -234,6 +243,8 @@ let compactLimit = DEFAULT_LIMIT
 let cacheTimer: { cancel: () => void } | undefined
 let cacheTick: { cancel: () => void } | undefined
 let isModelWarned = false
+let watch = newWatch()
+let isTurnRunning = false
 
 // The project root, found once per load: the nearest folder up from the session's
 // with a .eva/, else the git root, else the session's folder. Absolute paths keep
@@ -609,7 +620,8 @@ async function setupProject($: Dollar, input: SetupInput): Promise<{ text: strin
     done.push(answer.text)
   }
   if (scale !== undefined) {
-    await write($, EVA_JSON, `${JSON.stringify({ version: 1, scale, stack: await readStack($) }, null, 2)}\n`)
+    // Keeps the settings that are not asked here: bridges, verify.
+    await write($, EVA_JSON, `${JSON.stringify({ version: 1, ...(await readJson($, EVA_JSON)), scale, stack: await readStack($) }, null, 2)}\n`)
     done.push(`Scale ${String(scale)} saved to ${EVA_JSON}.`)
   }
 
@@ -960,6 +972,38 @@ async function readReference($: Dollar, path: string): Promise<Reference | strin
   }
 }
 
+type ScreenInput = { target?: unknown; states?: unknown; steps?: unknown; widths?: unknown }
+
+// Opens a local page in the installed browser. The script validates the request: it is the one that opens the page.
+// One at a time: each check opens a browser.
+let lastCheck: Promise<unknown> = Promise.resolve()
+function checkScreen($: Dollar, input: ScreenInput): Promise<string> {
+  const mine = lastCheck.then(() => runCheck($, input))
+  lastCheck = mine.catch(() => {})
+
+  return mine
+}
+
+async function runCheck($: Dollar, input: ScreenInput): Promise<string> {
+  // A check counts for the edits made before it started. Asking for one in the request is also wanting it.
+  const current = watch
+  const { edits } = current
+  current.isWanted = true
+  const { target, states, steps, widths } = input
+  const stdin = JSON.stringify({ target, states, steps, widths, root: (await projectRoot($)) || undefined })
+  try {
+    const run = await $.process.run(['node', `${$.plugin.root}/browser/check.mjs`], { stdin, timeoutMs: SCREEN_TIMEOUT_MS })
+    const answer = parseScreenAnswer(run.stdout)
+    if (answer?.ok === true) {
+      current.checked = edits
+    }
+
+    return screenReport(answer ?? { ok: false, reason: `The check did not answer. ${lastLines(run.stderr)}`.trim() })
+  } catch (error) {
+    return screenReport({ ok: false, reason: `The check could not run: ${String(error)}. It needs Node installed and in the PATH.` })
+  }
+}
+
 const ASK_AGAIN = 'Tell the user why and ask which one to use instead; do not switch on your own or run an image CLI yourself.'
 const IMAGE_LABELS: Record<ImageProvider, string> = {
   cloudflare: 'Cloudflare (FLUX.1 schnell, free daily allowance)',
@@ -1170,6 +1214,8 @@ async function cleanProjects($: Dollar): Promise<string> {
   return lines.every(line => line.startsWith('Kept')) ? lines.join('\n') : [...lines, 'Claude Code deletes the unused plugin files from its cache on its own a few days later.'].join('\n')
 }
 
+const isCheckOff = async ($: Dollar) => (await readJson($, EVA_JSON))?.verify === false
+
 async function memoryBlock($: Dollar) {
   if (!(await isProject($))) {
     return NEW_PROJECT
@@ -1194,6 +1240,9 @@ async function memoryBlock($: Dollar) {
   }
   if (glossary !== '') {
     parts.push(`## Glossary (${GLOSSARY})\n${cut(glossary, GLOSSARY_MAX_CHARS)}`)
+  }
+  if (await isCheckOff($)) {
+    parts.push(`## Screen check\nOff in this project (${EVA_JSON}): do not ask about it. Check a screen only if the user asks for it.`)
   }
   const question = await setupQuestion($)
   if (question !== '') {
@@ -1300,6 +1349,55 @@ export const register: Register = on => {
       },
       searchHint: 'EVA generate image sprite illustration cloudflare codex gemini',
     })
+    await $.tool.register({
+      name: SCREEN_TOOL,
+      description: 'Open a web screen of this project in the installed browser, without a window, and report what is broken: console errors, failed requests, content wider than the screen, small tap targets, controls without a name, and steps that do not work. Saves a screenshot per state and width. Start the app yourself first and pass its localhost address, or pass the path of an .html file. The steps really run on the local app: when an action would leave this machine (send an email, charge a card), give the ideal state a network rule for that request. Never use it with a login that needs real credentials.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          target: { type: 'string', description: 'http://localhost:3000/invoices, or the relative path of an .html file in the project' },
+          states: {
+            type: 'array',
+            maxItems: 6,
+            description: 'The states to look at, ideal alone if left out. Every one but ideal needs path or network',
+            items: {
+              type: 'object',
+              properties: {
+                name: { type: 'string', description: 'ideal, empty, loading, error or another one, in letters, numbers or dashes' },
+                path: { type: 'string', description: 'If the app already has a way to show it: "?state=empty" or "/invoices/new"' },
+                network: {
+                  type: 'object',
+                  description: 'Simulates it without touching the code, for requests the browser makes (not for data rendered on the server)',
+                  properties: {
+                    match: { type: 'string', description: 'Part of the URL of the request, such as "/api/invoices"' },
+                    do: { description: '"delay" never answers, "fail" answers 500, { "json": ... } answers that data' },
+                  },
+                  required: ['match', 'do'],
+                },
+              },
+              required: ['name'],
+            },
+          },
+          steps: {
+            type: 'array',
+            maxItems: 15,
+            description: 'The main action, as a person does it, until its result shows. Runs once on the ideal state, on the narrowest width. Elements go by visible text or CSS selector. One step can join them, such as { click, expect }',
+            items: {
+              type: 'object',
+              properties: {
+                click: { type: 'string' },
+                type: { type: 'string', description: 'Text for the field named in into. For a list, the option; for a date, YYYY-MM-DD' },
+                into: { type: 'string' },
+                expect: { type: 'string', description: 'Text that has to appear within 5 s' },
+              },
+            },
+          },
+          widths: { type: 'array', items: { type: 'integer' }, maxItems: 3, description: 'In px. 375 and 1440 if left out' },
+        },
+        required: ['target'],
+      },
+      searchHint: 'EVA check screen browser verify page states screenshot',
+    })
 
     await $.command.register({
       name: 'eva',
@@ -1358,6 +1456,10 @@ export const register: Register = on => {
     const text = e.text.trim()
     const isPerson = e.origin.kind === 'composer' || e.origin.kind === 'bridge' || e.origin.kind === 'sdk'
     if (isPerson && e.command === undefined && text !== '') {
+      // A message sent while Claude works is part of the same request.
+      if (!isTurnRunning) {
+        watch = newWatch()
+      }
       await loadCheckpoint($)
       checkpoint = { ...checkpoint, requests: [...checkpoint.requests, cut(text, REQUEST_MAX_CHARS)].slice(-REQUESTS_KEPT) }
       await saveCheckpoint($)
@@ -1375,18 +1477,47 @@ export const register: Register = on => {
       if (!rel.startsWith(`${DIR}/checkpoint`)) {
         checkpoint = { ...checkpoint, files: [...checkpoint.files.filter(one => one !== rel), rel].slice(-FILES_KEPT) }
       }
+      const answer = await next(e)
+      if (isScreenFile(rel) && answer.deny === undefined && answer.isError !== true) {
+        watch.edits++
+      }
+
+      return answer
+    }
+
+    return next(e)
+  })
+
+  on('tool.call', { tool: 'AskUserQuestion' }, async (_, e, next) => {
+    const answer = await next(e)
+    watch.isWanted = checkAnswer(answer.result) ?? watch.isWanted
+
+    return answer
+  })
+
+  on('turn.start', (_, e, next) => {
+    if (e.agentId === undefined) {
+      isTurnRunning = true
     }
 
     return next(e)
   })
 
   on('turn.complete', async ($, e, next) => {
+    if (e.agentId === undefined) {
+      isTurnRunning = false
+    }
     if (e.agentId === undefined && e.answer.trim() !== '') {
       checkpoint = { ...checkpoint, lastAnswer: cut(e.answer.trim(), ANSWER_MAX_CHARS) }
       await saveCheckpoint($)
     }
+    const result = await next(e)
+    if (e.agentId !== undefined || e.reason !== 'answer' || !isCheckOwed(watch)) {
+      return result
+    }
 
-    return next(e)
+    // Shown under the answer. Another plugin may have put its own line there.
+    return { ...result, text: result.text === e.answer ? CHECK_NOTICE : `${result.text}\n${CHECK_NOTICE}` }
   })
 
   on('session.end', async ($, e, next) => {
@@ -1437,12 +1568,12 @@ export const register: Register = on => {
   })
 
   on('ui.render', { component: 'Backdrop' }, ($, e, next) => {
-    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || e.props.scene !== 'eva-grid') {
+    if ((e.surface !== 'desktop' && e.surface !== 'mobile') || e.props.scene !== 'eva-night') {
       return next(e)
     }
     const { Svg } = $.ui.resolve(e)
 
-    return <Svg source={SCENE} alt="A faint grid with a slow scan line" />
+    return <Svg source={SCENE} alt="A starry night over hills, with a house that keeps its light on" />
   })
 
   // Band above the prompt with the four meters.
@@ -1454,12 +1585,15 @@ export const register: Register = on => {
     const now = await $.clock.now()
     const { Box, Text } = $.ui.resolve(e)
     const ctxPct = m.contextTokens === undefined ? undefined : Math.round((m.contextTokens / m.contextLimit) * 100)
-    const tone = (pct: number) => (pct >= 85 ? 'red' : pct >= 60 ? 'yellow' : 'cyan')
+    // The app has EVA's dark theme behind; a terminal can have any background.
+    const isThemed = e.surface === 'desktop' || e.surface === 'mobile'
+    const calm = isThemed ? '#a9b5ec' : 'cyan'
+    const tone = (pct: number) => (pct >= 85 ? 'red' : pct >= 60 ? 'yellow' : calm)
     const warm = isCacheWarm(m, now)
 
     return (
       <Box flexDirection="row" gap={2}>
-        <Text bold color="cyan">EVA</Text>
+        <Text bold color={isThemed ? '#ffd98a' : 'cyan'}>EVA</Text>
         {ctxPct !== undefined && m.contextTokens !== undefined ? (
           <Text color={tone(ctxPct)}>ctx {bar(ctxPct)} {kilo(m.contextTokens)}/{kilo(m.contextLimit)}</Text>
         ) : null}
@@ -1497,6 +1631,8 @@ export const register: Register = on => {
 
     return 'deny' in answer ? answer : { result: answer.text }
   })
+
+  on('tool.run', { tool: `mcp__eva__${SCREEN_TOOL}` }, async ($, e) => ({ result: await checkScreen($, e as ScreenInput) }))
 
   on('command.run', { command: 'eva' }, async ($, e) => {
     // /eva limit 300k: changes the project's limit.
@@ -1553,6 +1689,7 @@ export const register: Register = on => {
       }
     }
     lines.push(await imageLine($))
+    lines.push(`Screen check: ${(await isCheckOff($)) ? `off (${EVA_JSON})` : 'asked on each request that changes a screen'}`)
     lines.push(`Last checkpoint: ${checkpoint.updatedAt === '' ? 'none yet' : checkpoint.updatedAt.slice(0, 19).replace('T', ' ') + ' UTC'}`)
     const files = await Promise.all(
       [STATE, DECISIONS, GLOSSARY, CHECKPOINT].map(async path => `  ${(await exists($, path)) ? '✓' : '·'} ${path}`),
