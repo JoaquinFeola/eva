@@ -5,7 +5,7 @@ import path from 'node:path'
 import { LANGS, TEXT } from './i18n.mjs'
 
 const REPO = 'https://github.com/JoaquinFeola/eva'
-const SITE = 'https://joaquinfeola.github.io/eva/'
+const SITE = 'https://eva.altamaquina.com/'
 
 export function compareVersions(a, b) {
   const pa = String(a).split('.').map(Number)

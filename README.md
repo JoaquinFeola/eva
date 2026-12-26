@@ -105,7 +105,7 @@ claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__g
 node benchmarks/run.mjs
 ```
 
-The site ([joaquinfeola.github.io/eva](https://joaquinfeola.github.io/eva/)) is in English and Spanish, built from this README, `changelog/`, `benchmarks/` and their Spanish versions (`README.es.md`, `changelog/es/`, `benchmarks/README.es.md`). The site's own text is in `site/i18n.mjs`. To build and preview it locally, then open `site/dist/index.html`:
+The site ([eva.altamaquina.com](https://eva.altamaquina.com/)) is in English and Spanish, built from this README, `changelog/`, `benchmarks/` and their Spanish versions (`README.es.md`, `changelog/es/`, `benchmarks/README.es.md`). The site's own text is in `site/i18n.mjs`. To build and preview it locally, then open `site/dist/index.html`:
 
 ```bash
 node --test site/build.test.mjs
@@ -114,7 +114,7 @@ node site/build.mjs
 
 The mod is in [plugins/eva/hooks/register.tsx](plugins/eva/hooks/register.tsx). [AGENTS.md](AGENTS.md) has the layout and conventions. The project docs in `.eva/` are in Spanish.
 
-To release, bump `version` in `plugins/eva/.claude-plugin/plugin.json` and add `changelog/<version>.md`, with its Spanish version in `changelog/es/`. A push to `main` runs the tests and, if they pass, publishes the release and the site. Past versions are in [Releases](https://github.com/JoaquinFeola/eva/releases).
+To release, bump `version` in `plugins/eva/.claude-plugin/plugin.json` and add `changelog/<version>.md`, with its Spanish version in `changelog/es/`. A push to `main` runs the tests and, if they pass, publishes the release and the site. The site goes to Cloudflare with Wrangler (`site/wrangler.jsonc`), and to GitHub Pages so old links keep working. The repository needs two secrets under Settings > Secrets and variables > Actions: `CLOUDFLARE_API_TOKEN`, made from the "Edit Cloudflare Workers" template for the `altamaquina.com` zone, and `CLOUDFLARE_ACCOUNT_ID`. Past versions are in [Releases](https://github.com/JoaquinFeola/eva/releases).
 
 ## License
 

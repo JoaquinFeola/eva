@@ -15,7 +15,7 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 - `plugins/eva/types/index.d.ts`: engine types.
 - `changelog/<version>.md`: release notes, one file per version (frontmatter `version`, `date`, `title`). Source for GitHub Releases and the site. `changelog/es/` has the Spanish versions, only for the site; one that is missing is shown in English.
 - `site/`: the GitHub Pages site. `build.mjs` turns README, changelog and benchmarks into `site/dist/` (gitignored), in English and in Spanish (`es/`); templates in `page.html`, its text in both languages in `i18n.mjs` (a new benchmark case needs a title there), styles in `style.css`, drawings and fonts in `assets/`, tests in `build.test.mjs`. No dependencies.
-- `.github/workflows/release.yml` + `.github/scripts/changelog.mjs`: on push to main, runs the tests and then releases the plugin.json version if its tag doesn't exist; then publishes the site to Pages. PRs run the tests and validate. Claude Code is pinned there: raise it on purpose.
+- `.github/workflows/release.yml` + `.github/scripts/changelog.mjs`: on push to main, runs the tests and then releases the plugin.json version if its tag doesn't exist; then publishes the site to Cloudflare with Wrangler (`site/wrangler.jsonc`, eva.altamaquina.com) and to Pages for old links. PRs run the tests and validate. Claude Code and Wrangler are pinned there: raise them on purpose.
 - `.eva/`: project memory (state, decisions, glossary, specs). `checkpoint.json` is written by EVA, don't edit.
 
 ## Commands

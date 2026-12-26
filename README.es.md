@@ -105,7 +105,7 @@ claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__g
 node benchmarks/run.mjs
 ```
 
-El sitio ([joaquinfeola.github.io/eva](https://joaquinfeola.github.io/eva/es/)) está en inglés y español. Se construye con el README, `changelog/`, `benchmarks/` y sus versiones en español (`README.es.md`, `changelog/es/`, `benchmarks/README.es.md`). Los textos propios del sitio están en `site/i18n.mjs`. Para construirlo y verlo en tu equipo, abriendo después `site/dist/index.html`:
+El sitio ([eva.altamaquina.com](https://eva.altamaquina.com/es/)) está en inglés y español. Se construye con el README, `changelog/`, `benchmarks/` y sus versiones en español (`README.es.md`, `changelog/es/`, `benchmarks/README.es.md`). Los textos propios del sitio están en `site/i18n.mjs`. Para construirlo y verlo en tu equipo, abriendo después `site/dist/index.html`:
 
 ```bash
 node --test site/build.test.mjs
@@ -114,7 +114,7 @@ node site/build.mjs
 
 El mod está en [plugins/eva/hooks/register.tsx](plugins/eva/hooks/register.tsx). [AGENTS.md](AGENTS.md) explica la estructura y las convenciones. Los documentos del proyecto en `.eva/` están en español.
 
-Para publicar una versión, sube `version` en `plugins/eva/.claude-plugin/plugin.json` y agrega `changelog/<version>.md`, con su versión en español en `changelog/es/`. Un push a `main` ejecuta los tests y, si pasan, publica la versión y el sitio. Las versiones anteriores están en [Releases](https://github.com/JoaquinFeola/eva/releases).
+Para publicar una versión, sube `version` en `plugins/eva/.claude-plugin/plugin.json` y agrega `changelog/<version>.md`, con su versión en español en `changelog/es/`. Un push a `main` ejecuta los tests y, si pasan, publica la versión y el sitio. El sitio va a Cloudflare con Wrangler (`site/wrangler.jsonc`), y a GitHub Pages para que los enlaces viejos sigan funcionando. El repositorio necesita dos secretos en Settings > Secrets and variables > Actions: `CLOUDFLARE_API_TOKEN`, creado con la plantilla "Edit Cloudflare Workers" para la zona `altamaquina.com`, y `CLOUDFLARE_ACCOUNT_ID`. Las versiones anteriores están en [Releases](https://github.com/JoaquinFeola/eva/releases).
 
 ## Licencia
 
