@@ -338,6 +338,23 @@ function inspect(isPhone) {
     // Hidden for the eye and kept for screen readers.
     if (!hasText || size === 0 || box.width < 2 || box.height < 2 || box.right <= 0 || box.bottom + scrollY <= 0) continue
     look.sizes.push(Math.round(size * 10) / 10)
+    // Text that sticks out of the colored box it is written on. Badges and the like are placed apart on purpose.
+    const boxed = (() => {
+      for (let up = el; up && up !== document.body; up = up.parentElement) {
+        const own = getComputedStyle(up)
+        if (['absolute', 'fixed'].includes(own.position) && !paints(own)) return undefined
+        if (/auto|scroll/.test(own.overflowX) || own.textOverflow === 'ellipsis' || own.display === 'inline') return undefined
+        if (paints(own)) return up
+      }
+      return undefined
+    })()
+    if (boxed && !isField && !el.closest('[aria-hidden=true]')) {
+      const line = document.createRange()
+      line.selectNodeContents(el)
+      const [inner, outer] = [line.getBoundingClientRect(), boxed.getBoundingClientRect()]
+      const out = Math.round(Math.max(inner.right - outer.right, outer.left - inner.left))
+      if (out > 4) once('spill', name(el), `${name(el)} sticks out ${out} px from ${boxed === el ? 'its box' : name(boxed).replace(/ ".*/, '')}`)
+    }
     look.faces.push(style.fontFamily.split(',')[0].replace(/["']/g, '').trim())
     if (size < 12) once('text', size, `${name(el)} is ${Math.round(size * 10) / 10} px, too small to read`)
     if (el.closest(':disabled, [aria-disabled=true], [aria-hidden=true]')) continue
@@ -538,7 +555,14 @@ async function checkIn(browser, browserContextId, { url, root, width, state, ste
     add('name', `A ${node.role.value} has no accessible name: ${clean(outerHTML, 120)}`)
   }
 
+  // A change of state is photographed when it ends: up to 2 s, without waiting for what repeats or follows the scroll.
+  const still = () => send('Runtime.evaluate', {
+    expression: `Promise.race([new Promise((done) => setTimeout(done, 2000)), Promise.allSettled(document.getAnimations()
+      .filter((one) => one.timeline === document.timeline && one.playState === 'running' && one.effect?.getComputedTiming().endTime !== Infinity).map((one) => one.finished))]).then(() => true)`,
+    awaitPromise: true, returnByValue: true,
+  }).catch(() => {})
   const shoot = async (name, pageHeight) => {
+    await still()
     const { data } = await send('Page.captureScreenshot', {
       format: 'png',
       captureBeyondViewport: true,

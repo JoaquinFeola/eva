@@ -34,7 +34,7 @@ Open a new session in your project. EVA is written for Opus as the main model an
 | Skills | `eva:product` before planning, `eva:design` before interface work, `eva:copy` before text people read. They load only when needed. |
 | Design | Before the first screen, Claude draws three directions of it and you choose by looking: one, a mix, or something else. The choice is saved in `.eva/design/` with the reasons and a copy of every version you approve, and new screens are built with it. If the project already has screens, it writes down their look and asks you to confirm it. |
 | Images | `generate_image` with Cloudflare, Codex or Gemini. EVA asks which one on every request, and Claude can also draw it as SVG or code. Codex and Gemini can start from an image you already have. |
-| Screen check | When a request changes a web screen, Claude asks before starting whether to check it at the end. If you say yes, it opens the screen, goes through its states and main action, and fixes what fails. It also measures text contrast and size, and lists the text sizes, typefaces and corners in use. |
+| Screen check | When a request changes a web screen, Claude asks before starting whether to check it at the end. If you say yes, it opens the screen, goes through its states and main action, and fixes what fails. It also measures text contrast and size, finds text that sticks out of its box, and lists the text sizes, typefaces and corners in use. |
 | EVA, the character | A ball of yarn that keeps the thread of your work, above the prompt. Her face shows if she is waiting for you, working, stuck on an error or done. In a terminal she is a text face. |
 | Theme | A night look in the desktop app: stars, hills and a house with its light on. |
 

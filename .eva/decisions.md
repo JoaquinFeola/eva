@@ -79,3 +79,6 @@ Formato: fecha · decisión · quién (usuario / Claude / acordado) · por qué
 2026-12-26 · en celular EVA descansa entera, a 6 px del borde · usuario · quedaba muy escondida
 2026-12-27 · al empezar un proyecto de JavaScript o TypeScript se elige el package manager; si ya hay lockfile o `packageManager`, se usa ese sin preguntar · usuario (pedirlo) / Claude (pnpm recomendado, `project_start` lo exige) · sin eso Claude usaba npm sin avisar
 2026-12-27 · los estándares de diseño suman la app completa (`references/app.md`), y la verificación mide contraste, letra chica, zoom de iPhone y cuántos valores distintos se usan · usuario (mejorarlos) / Claude (cómo) · lo que se mide no depende de que Claude se acuerde
+2026-12-27 · la web agrupa las versiones por major: la más nueva abierta, las anteriores plegadas · usuario · la lista era muy larga
+2026-12-27 · antes de publicar la 2.1.0 se prueba el diseño con POS, stock, veterinaria y landing, tres estilos cada una · usuario · quiere ver el nivel antes
+2026-12-27 · la verificación espera a que termine una animación y avisa cuando un texto se sale de su caja · Claude · las 12 pruebas mostraron que se le escapaban

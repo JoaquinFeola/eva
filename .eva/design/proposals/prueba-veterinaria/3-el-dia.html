@@ -1,0 +1,35 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Jueves 12 · Veterinaria Patas del Sur</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Anybody:wdth,wght@50..150,500..900&display=swap">
+<style>
+:root{--noche:#33113a}
+*{box-sizing:border-box}body{margin:0;background:var(--noche);color:#1f0a24;font:500 18px/1.35 Anybody,"Segoe UI",sans-serif;font-stretch:90%;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:left;padding:0}:focus-visible{outline:4px solid #1f0a24;outline-offset:-6px}
+.dia{display:flex;flex-direction:column;min-height:100vh}
+header{display:flex;justify-content:space-between;color:#f1d9f5;padding:14px 20px}
+.b{background:var(--c);display:flex;flex-direction:column;flex:var(--m) 0 auto;transition:flex-grow .28s ease-out}
+.b>button{display:grid;grid-template-columns:74px 1fr;align-items:center;min-height:max(52px,calc(var(--m)*1.25px));width:100%;padding:0 20px}
+.b>button:hover{background:#ffffff40}
+.b time{font-weight:800;font-size:19px}.b strong{font-weight:800;font-size:23px;font-stretch:100%;letter-spacing:-.02em}
+.b span{font-size:17px;grid-column:2;margin-top:-4px}.b>button{align-content:center;padding-block:7px 9px!important}.b.fue{background:#5b3463;color:#ecd6f0}.fue strong,.fue time{font-weight:600}.fue>button:hover{background:#6d4376}
+.libre{color:#e7c9ee;padding:0 20px;min-height:58px;display:grid;align-items:center;flex:60 0 auto}
+.on{flex:220 0 auto}.on span{grid-column:1}.on>button{grid-template-columns:1fr;padding-top:14px;align-content:start;min-height:0}
+.on strong{font-size:clamp(84px,25vw,120px);font-stretch:70%;font-weight:900;line-height:.86;letter-spacing:-.04em;display:block;margin:4px 0 6px -4px}.on span{font-size:23px;font-weight:700}
+.mas{padding:10px 20px 20px}.mas p{margin:0 0 6px}.mas .al{background:#1f0a24;color:#fff;padding:8px 12px;font-weight:800;margin-bottom:10px}
+.main{min-height:58px;width:100%;margin-top:8px;background:#1f0a24;color:#fff;font-weight:800;font-size:20px;text-align:center}.main:hover{background:#4c2456}
+@media(min-width:900px){
+ .dia{height:100vh;min-height:800px}header{padding:18px 48px;font-size:19px}
+ .b>button{padding:0 48px;grid-template-columns:170px 210px 1fr;min-height:46px;flex:1}.b time{font-size:24px}.b strong{font-size:30px}.b span{font-size:20px;grid-column:auto;margin:0}.b>button{padding-block:0!important}.on>button{padding-block:22px 26px!important}
+ .libre{padding:0 48px 0 218px;min-height:44px;font-size:19px;flex:44 0 auto}
+ .on{display:grid;grid-template-columns:minmax(0,1fr) 420px;align-items:end;flex:330 0 auto}.on>button{padding:22px 0 26px 48px;display:block;align-self:stretch}.on strong{font-size:min(21vw,300px);font-stretch:90%;margin:2px 0 0 -12px;line-height:.8}.on span{display:block;font-size:32px;margin-top:26px}
+ .mas{padding:0 48px 30px 0;font-size:20px}.mas .al{font-size:22px;padding:12px 16px}.main{min-height:72px;font-size:24px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><main class="dia" id="d"></main>
+<script>
+// La altura de cada banda es lo que dura el turno.
+const T=[['9:00','Olivia','gata, vacuna triple',20,'','Lucía Ferro. 3,8 kg, sin cambios.'],['9:30','Rocco','bóxer, control de cadera',30,'','Hugo Ledesma. 31,2 kg, bajó 400 gramos.'],['10:15','Mora','galga, no come hace dos días',45,'#ff8a5b','Vino con Julián Paz. Pesa 23,9 kg: bajó 1,9 desde septiembre.','Alérgica a la penicilina'],['11:15','Simón','loro, corte de uñas',20,'#ffd166','Ana Vidal. 410 gramos, sin cambios.'],['12:00','Canela','coneja, revisión de dientes',30,'#9be3b4','Sofía Rey. 1,9 kg, subió 100 gramos.'],['','','Tres horas y media libres',0],['16:00','Tango','salchicha, vacuna antirrábica',20,'#8fd0ff','Marcos Gil. 9,4 kg, subió 600 gramos.'],['16:30','Frida','tortuga, control anual',30,'#f7a8d8','Elsa Conti. 1,1 kg, sin cambios.']]
+let on=2;const d=document.getElementById('d')
+function draw(){d.innerHTML='<header><span>Patas del Sur</span><span>jueves 12</span></header>'+T.map(([h,n,q,m,c,x,al],i)=>!m?`<div class="libre">${q}</div>`:`<section class="b ${i===on?'on':i<2?'fue':''}" style="--m:${m*1.6};--c:${c||'#d9b8e0'}"><button data-i="${i}" aria-expanded="${i===on}"><time>${h}</time><strong>${n}</strong><span>${q}</span></button>${i===on?`<div class="mas">${al?`<p class="al">${al}</p>`:''}<p>${x}</p><button class="main">${i<2?'Ver la consulta':i===2?'Escribir la consulta':'Hacer pasar'}</button></div>`:''}</section>`).join('')}
+d.onclick=e=>{const b=e.target.closest('[data-i]');if(b){on=+b.dataset.i;draw()}};draw()
+</script></body></html>

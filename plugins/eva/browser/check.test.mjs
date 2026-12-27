@@ -29,6 +29,7 @@ const PAGES = {
   '/faded': [doc('<div style="background:#222;color:#fff"><p style="opacity:.3">Paid</p></div>'), 'contrast', /"Paid" is #\w+ on #222222/],
   '/placeholder': [doc('<input aria-label="Client" placeholder="Name" style="height:44px;font-size:16px;background:#fff"><style>::placeholder{color:#bbb}</style>'), 'contrast', /is #bbbbbb on #ffffff/],
   '/tiny': [doc('<p style="font-size:10px">Terms apply</p>'), 'text', /"Terms apply" is 10 px/],
+  '/spill': [doc('<div style="width:200px;background:#c00;color:#fff"><b style="display:block;font-size:40px;white-space:nowrap">$1.600.000,00</b></div>'), 'spill', /<b> "\$1\.600\.000,00" sticks out \d+ px from <div>/],
   '/zoom': [doc('<label>Client <input id="c" style="height:44px;font-size:14px"></label>'), 'zoom', /<input#c> has text of 14 px/],
   '/input-no-name': [doc('<input style="height:44px">'), 'name', /textbox has no accessible name/],
 }
@@ -49,8 +50,15 @@ const HEALTHY = {
   '/stream': doc('<p>x</p><script>new EventSource("/events"); const c = new AbortController(); fetch("/api/slow", { signal: c.signal }).catch(() => {}); c.abort()</script>'),
   '/covered': doc('<button>Pay</button><div id="cookies" style="position:fixed;inset:0;background:#fff">Cookies</div>'),
   '/webgl': doc('<canvas id="c"></canvas><script>if (!document.getElementById("c").getContext("webgl")) console.error("no webgl")</script>'),
+  '/fades': doc(`<style>body{background:#fff;transition:background 1.2s}body.n{background:#003}button{background:#fff;color:#000}</style>
+    <button style="font:inherit" onclick="document.body.className='n';setTimeout(() => { document.title = 'x'; document.getElementById('d').textContent = 'done' }, 1500)">Night</button><p id="d" style="opacity:0">wait</p>`),
   '/look': doc(`<h1 style="font:32px Georgia, serif">Hi</h1><p>One</p><p>Two <small style="font-size:14px">three</small></p>
     <button style="font:inherit;border-radius:8px">Go</button><button style="font:inherit;border-radius:50%">Up</button><div style="border-radius:4px">No box</div>`),
+  // Text that leaves on purpose: a badge, a scroller, an ellipsis, and a word of a poster that is read elsewhere.
+  '/inside': doc(`<div style="width:100px;background:#eee;position:relative"><p>Two words</p><span style="position:absolute;right:-30px;top:0">New</span></div>
+    <div style="width:100px;overflow-x:auto;background:#eee;white-space:nowrap">A long line in a scroller</div>
+    <div style="width:100px;overflow:hidden;text-overflow:ellipsis;background:#eee;white-space:nowrap">A long line with an ellipsis</div>
+    <div style="width:100px;background:#eee;overflow:hidden"><b aria-hidden="true" style="font-size:90px">BIG</b></div>`),
   '/tall': doc('<div style="height:5000px">x</div>'),
 }
 
@@ -155,6 +163,13 @@ describe('healthy pages report nothing', () => {
       }
     })
   }
+})
+
+test('a change that is animated is photographed when it ends', async () => {
+  const result = await run('/fades', { widths: [375], steps: [{ click: 'Night' }] })
+  assert.deepEqual(result.problems, [])
+  const again = await run('/fades', { widths: [375], steps: [{ click: 'Night' }, { expect: 'done' }] })
+  assert.equal(readFileSync(result.screens[1].screenshot).equals(readFileSync(again.screens[1].screenshot)), true)
 })
 
 test('the look of the page: its sizes, typefaces and corners, once each', async () => {

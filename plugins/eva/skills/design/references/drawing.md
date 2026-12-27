@@ -19,6 +19,8 @@ In the same call goes the question with the header `EVA check`: whether to look 
 - Each takes a different way of being memorable from `craft.md`, and takes it far. The user can always ask for less; a timid drawing gives them nothing to react to.
 - Each has its own typeface, chosen for its idea. In a drawing it can come from the internet, with a close system face as fallback.
 - At least one shows the subject itself, unless there is nothing to see in it. A clumsy drawing is worse than none: if a few SVG shapes cannot do it well, show the subject another way, such as a map, a scale or a pattern.
+- Draw the subject from what tells it apart: the long white stripe of a greyhound, the beak of a parrot, the ears of a boxer. Few flat shapes, a second tone on the side away from the light, and one detail that gives it life.
+- Main screens fill the first view on a desktop: size the big thing by the window (`vw`, `vh`, with a limit), and test it with the longest real figure.
 - Draw them yourself, one after the other. Do not touch the product's code.
 - If a drawing loads a font or an image from the internet, say so. Before building, ask to download it into the project.
 

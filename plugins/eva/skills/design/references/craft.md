@@ -33,6 +33,7 @@ Finish does not mean more things. A quiet screen meets all of this with one good
 ## Criticize before showing
 Do it once for each drawing and once for each screen, before the user sees it.
 1. Look at it. With a screenshot from `mcp__eva__check_screen`, Read it, phone and desktop. Without one, read the code and work out what it draws; do not open a browser the user did not agree to, and do not say you saw it.
+   What twelve drawings got wrong the first time, so look for it: a big figure wider than its box; a label crossed by a line, a bar or the drawing behind it; a mark hidden behind a taller one; a row that wraps under the wrong column on a phone; the main drawing cut out of the phone's first view; a screen that is right in one state and unreadable in another, such as pale text over a pale moon.
 2. Name the three weakest points, each with the standard it fails and where: "Composition: on a desktop the list is 560 px in the middle of an empty page". "It looks good" is not an answer; there are always three.
 3. Say in one sentence what someone would remember of it an hour later. If the answer is a color or "it is clean", that is the first of the three.
 4. Fix them, the largest first. A change nobody would notice does not count as a fix.

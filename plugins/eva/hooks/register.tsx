@@ -1425,7 +1425,7 @@ export const register: Register = on => {
     })
     await $.tool.register({
       name: SCREEN_TOOL,
-      description: 'Open a web screen of this project in the installed browser, without a window, and report what is broken: console errors, failed requests, content wider than the screen, small tap targets, controls without a name, low contrast, tiny text, and steps that do not work. Also lists the text sizes, typefaces and corners in use. Saves a screenshot per state and width. Start the app yourself first and pass its localhost address, or pass the path of an .html file. The steps really run on the local app: when an action would leave this machine (send an email, charge a card), give the ideal state a network rule for that request. Never use it with a login that needs real credentials.',
+      description: 'Open a web screen of this project in the installed browser, without a window, and report what is broken: console errors, failed requests, content wider than the screen, small tap targets, controls without a name, low contrast, tiny text, text that sticks out of its box, and steps that do not work. Also lists the text sizes, typefaces and corners in use. Saves a screenshot per state and width. Start the app yourself first and pass its localhost address, or pass the path of an .html file. The steps really run on the local app: when an action would leave this machine (send an email, charge a card), give the ideal state a network rule for that request. Never use it with a login that needs real credentials.',
       inputSchema: {
         type: 'object',
         properties: {
