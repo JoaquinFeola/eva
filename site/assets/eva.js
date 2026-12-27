@@ -20,10 +20,10 @@
 
   function room() { return { w: document.documentElement.clientWidth, h: window.innerHeight, size: eva.offsetWidth, tall: eva.offsetHeight } }
   function clamp(n, min, max) { return Math.max(min, Math.min(max, n)) }
-  // On a narrow page she peeks from the edge, to cover less text.
+  // Always whole, closer to the edge on a narrow page.
   function rest() {
-    var r = room(), out = r.w < 720 ? r.size * 0.3 : -12
-    return { x: side === 'left' ? -out : r.w - r.size + out, y: clamp(height * r.h, 64, Math.max(64, r.h - r.tall - 8)) }
+    var r = room(), gap = r.w < 720 ? 6 : 12
+    return { x: side === 'left' ? gap : r.w - r.size - gap, y: clamp(height * r.h, 64, Math.max(64, r.h - r.tall - 8)) }
   }
   function draw() {
     eva.style.transform = 'translate(' + x + 'px,' + y + 'px)'
