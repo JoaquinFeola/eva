@@ -83,3 +83,4 @@ Formato: fecha · decisión · quién (usuario / Claude / acordado) · por qué
 2026-12-27 · antes de publicar la 2.1.0 se prueba el diseño con POS, stock, veterinaria y landing, tres estilos cada una · usuario · quiere ver el nivel antes
 2026-12-27 · la verificación espera a que termine una animación y avisa cuando un texto se sale de su caja · Claude · las 12 pruebas mostraron que se le escapaban
 2026-12-27 · se publica la 2.1.0 con los 12 diseños de prueba aprobados · usuario · le gustaron
+2026-12-27 · el sitio usa seis tamaños de letra (16, 18, 22, 32, 56 y 92 en compu) · usuario (ordenarla) / Claude (la escala) · tenía 15, varios casi iguales

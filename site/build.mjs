@@ -341,7 +341,7 @@ function resumeFact(c, lang) {
   const [a, b] = [c.with, c.without]
   const score = [percent(a.score), percent(b.score)]
   return {
-    fact: put(ui.fact, { a: `${num1(a.turns, lang)} ${a.turns === 1 ? ui.step : ui.steps}`, b: num1(b.turns, lang) }),
+    fact: put(ui.fact, { a: `${num1(a.turns, lang)}&nbsp;${a.turns === 1 ? ui.step : ui.steps}`, b: num1(b.turns, lang) }),
     factDetail: put(ui.factDetail, {
       a: `${Math.round(a.seconds)} s`, b: `${Math.round(b.seconds)} s`,
       costA: money(a.costUsd, lang), costB: money(b.costUsd, lang),

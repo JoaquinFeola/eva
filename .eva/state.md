@@ -1,12 +1,11 @@
 # State · 2026-12-27
 
 ## Doing
-La 2.1.0 está publicada (PR 6, release v2.1.0 y eva.altamaquina.com con las versiones por major). Al usuario le gustaron los 12 diseños de prueba. Nada en curso.
+La 2.1.0 está publicada (PR 6, release v2.1.0 y eva.altamaquina.com con las versiones por major). Al usuario le gustaron los 12 diseños de prueba. La portada pasó de 15 tamaños de letra a 6 en la rama `check-screen` (local); falta el OK para subirla a la web.
 
 ## Next steps
 - Ver el personaje dentro de Claude Code en una sesión nueva (Claude no lo vio).
 - 2.1: sesión real y medición a ciegas (etapa 4).
-- Unificar los tamaños de letra de la portada del sitio (usa 15, el estándar pide unos 6).
 - Borrar la copia de trabajo y las ramas ya mergeadas, con el OK del usuario.
 
 ## Blockers
