@@ -27,10 +27,12 @@
   --s-5: 48px;
   --s-6: clamp(72px, 9vw, 128px);
 
+  /* Every text uses one of these six. */
   --f-small: 1rem;
   --f-body: 1.125rem;
-  --f-large: 1.25rem;
-  --f-title: clamp(2.2rem, 4.8vw, 3.9rem);
+  --f-large: 1.375rem;
+  --f-head: clamp(1.75rem, 2.4vw, 2rem);
+  --f-title: clamp(2.2rem, 4.8vw, 3.5rem);
   --f-hero: clamp(2.7rem, 6.6vw, 5.75rem);
 
   --serif: "Young Serif", Georgia, serif;
@@ -50,7 +52,7 @@ main:focus { outline: none; }
 
 .wrap { position: relative; width: 100%; max-width: 1200px; margin: 0 auto; padding-inline: clamp(20px, 4vw, 48px); }
 .quiet { color: var(--quiet); font-size: var(--f-small); }
-code, pre { font-family: var(--mono); font-size: 0.9em; }
+code, pre { font-family: var(--mono); font-size: var(--f-small); }
 mark { background: none; color: inherit; font-weight: 700; }
 
 .skip { position: absolute; left: var(--s-2); top: -100px; z-index: 4; padding: var(--s-2) var(--s-3); background: var(--lamp); color: var(--ink); }
@@ -63,7 +65,7 @@ h3 { font-size: var(--f-large); font-weight: 700; }
 /* Header: it stays in view. On a phone it has two rows, and the first one tucks away while scrolling. */
 .top { position: sticky; top: calc(var(--tuck) * -1); z-index: 2; background: var(--night); color: #fff; }
 .top-in { display: flex; flex-wrap: wrap; align-items: center; column-gap: var(--s-4); padding-block: var(--s-2); }
-.brand { display: inline-flex; align-items: center; min-height: 44px; font: 400 1.9rem/1 var(--serif); text-decoration: none; }
+.brand { display: inline-flex; align-items: center; min-height: 44px; font: 400 var(--f-head) / 1 var(--serif); text-decoration: none; }
 .nav { display: flex; flex-wrap: wrap; order: 1; flex-basis: 100%; column-gap: 10px; }
 .nav a, .langs a, .langs span { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--f-small); }
 .nav a { text-decoration: none; }
@@ -85,9 +87,9 @@ h3 { font-size: var(--f-large); font-weight: 700; }
 .stage { position: relative; overflow: clip; padding: clamp(28px, 5vw, 64px) 0 470px; background: linear-gradient(var(--night), #17245c 55%, #34458c 82%, #6a74b4); color: #f4f5ff; text-align: center; }
 .hero h1 { font-size: var(--f-hero); line-height: 1.02; }
 .hero h1 span { display: block; color: #a9b5ec; }
-.lead { max-width: 33em; margin: 28px auto 0; font-size: 1.28rem; line-height: 1.5; color: var(--pale); }
+.lead { max-width: 33em; margin: 28px auto 0; font-size: var(--f-large); line-height: 1.5; color: var(--pale); }
 .install { display: inline-flex; flex-wrap: wrap; align-items: stretch; max-width: 100%; margin-top: 30px; overflow: hidden; background: var(--terminal); border: 1px solid #3d4d95; border-radius: 16px; color: var(--lamp); text-align: left; }
-.install pre { flex: 1 1 auto; margin: 0; padding: 18px 24px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.9; min-width: 0; font-size: 0.95rem; }
+.install pre { flex: 1 1 auto; margin: 0; padding: 18px 24px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.9; min-width: 0; }
 .install button { flex: 1 0 auto; min-height: 44px; min-width: 7em; padding: 0 var(--s-4); border: 0; background: var(--moon); color: #fff; font: 500 var(--f-small) var(--sans); cursor: pointer; }
 .install button[hidden] { display: none; }
 .install button:hover { background: #2c3d86; }
@@ -124,8 +126,8 @@ h3 { font-size: var(--f-large); font-weight: 700; }
 .window dl > div { display: grid; grid-template-columns: 5.4em 1fr; gap: 12px; }
 .window dt { font-weight: 500; color: var(--quiet); }
 .window dd { margin: 0; }
-.gap code { display: block; font-size: clamp(2.2rem, 5vw, 3.4rem); font-weight: 600; letter-spacing: -0.05em; }
-.fact { margin: clamp(56px, 8vw, 100px) 0 0; font: 400 clamp(1.7rem, 3.7vw, 2.9rem) / 1.2 var(--serif); text-wrap: balance; }
+.gap code { display: block; font-size: var(--f-title); font-weight: 600; letter-spacing: -0.05em; }
+.fact { margin: clamp(56px, 8vw, 100px) 0 0; font: 400 var(--f-title) / 1.15 var(--serif); text-wrap: balance; }
 .fact small { display: block; margin-top: 14px; font: 400 var(--f-body) / 1.5 var(--sans); }
 
 .block { padding-top: var(--s-6); }
@@ -143,7 +145,7 @@ h3 { font-size: var(--f-large); font-weight: 700; }
 .case p { margin: 0; }
 .case h3 { line-height: 1.3; }
 .case-head p, .details { font-size: var(--f-small); color: var(--quiet); }
-.case .diff { grid-column: 2; grid-row: 1; align-self: start; font: 400 2.2rem/1 var(--serif); font-variant-numeric: tabular-nums; }
+.case .diff { grid-column: 2; grid-row: 1; align-self: start; font: 400 var(--f-head) / 1 var(--serif); font-variant-numeric: tabular-nums; }
 .details { grid-column: 1 / -1; display: grid; gap: var(--s-2); max-width: 48em; }
 .track { grid-column: 1 / -1; position: relative; height: 64px; margin: 0 38px; }
 .track::before { content: ""; position: absolute; inset: 20px 0 auto; height: 4px; border-radius: 4px; background: #d5e1ee; }
@@ -151,13 +153,13 @@ h3 { font-size: var(--f-large); font-weight: 700; }
 .track dd { margin: 0; }
 .track i { position: absolute; top: 8px; left: calc(var(--at) * 100%); margin-left: -14px; }
 /* Each amount sits on the outer side of its mark, so two close costs never overlap. */
-.track span { position: absolute; top: 40px; white-space: nowrap; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.track span { position: absolute; top: 40px; white-space: nowrap; font-size: var(--f-small); font-variant-numeric: tabular-nums; }
 .low span { left: max(28px, calc(var(--at) * 100% - 2px)); transform: translateX(-100%); }
 .high span { left: calc(var(--at) * 100% + 2px); }
 
 /* What it does */
 .does { margin: var(--s-5) 0 0; display: grid; gap: 36px 56px; }
-.does dt { font: 400 1.55rem/1.2 var(--serif); }
+.does dt { font: 400 var(--f-large) / 1.2 var(--serif); }
 .does dd { margin: var(--s-2) 0 0; max-width: 30em; color: #3b4470; }
 .does code { color: var(--ember); }
 
@@ -168,6 +170,7 @@ h3 { font-size: var(--f-large); font-weight: 700; }
 
 /* Dusk: the page closes as it began. The hills belong to the footer and rise above it. */
 .dusk { position: relative; overflow: clip; margin-top: var(--s-6); padding: clamp(130px, 13vw, 190px) 0 300px; background: linear-gradient(var(--page), #ffd9b5 24%, #f7ae8c 46%, #7f5c9a 76%, #2a2f6e); text-align: center; }
+.dusk .hill { bottom: -130px; }
 .dusk .needs { color: var(--ink); }
 .dusk .stars { top: auto; bottom: 0; -webkit-mask: linear-gradient(transparent 50%, #000 80%); mask: linear-gradient(transparent 50%, #000 80%); }
 .dusk .moonrise { bottom: 205px; width: 64px; }
@@ -233,7 +236,7 @@ main:has(.dusk) + .foot { margin-top: 0; }
 
 /* Docs, changelog and benchmarks */
 .inner, .layout { padding-top: var(--s-5); }
-.inner > h2, .prose h2 { font-size: 2rem; }
+.inner > h2, .prose h2 { font-size: var(--f-head); }
 .inner > h2 { margin-top: var(--s-5); }
 .prose { min-width: 0; max-width: 46rem; }
 .prose h2 { margin: var(--s-5) 0 var(--s-2); }
@@ -258,8 +261,8 @@ td:first-child code { overflow-wrap: normal; }
 .toc a:hover { text-decoration: underline; }
 
 .major { margin-top: var(--s-5); padding-top: var(--s-4); border-top: 2px solid var(--ink); }
-.major > h2 { margin: 0 0 var(--s-4); font-size: 2.75rem; }
-.release h3 { margin: 0; font: 400 1.5rem/1.25 var(--serif); }
+.major > h2 { margin: 0 0 var(--s-4); font-size: var(--f-head); }
+.release h3 { margin: 0; font: 400 var(--f-large) / 1.25 var(--serif); }
 .release h3 a { text-decoration: none; }
 .release h4 { margin: var(--s-4) 0 var(--s-1); font-size: var(--f-body); }
 .older { margin-top: var(--s-4); }
@@ -313,8 +316,8 @@ td:first-child code { overflow-wrap: normal; }
     .hero { margin-top: 0; }
     .stage { position: sticky; top: calc(100svh - var(--h)); height: var(--h); padding: 124px 0 0; --text: 692px; --low: max(0px, var(--text) + 24px - var(--h) + 0.22 * max(100vw, 1600px) - 150px); }
     .stage .wrap { z-index: 0; }
-    .hero h1 { font-size: 2.2rem; line-height: 1.05; }
-    .lead { margin-top: 18px; font-size: 1.125rem; }
+    .hero h1 { font-size: var(--f-title); line-height: 1.05; }
+    .lead { margin-top: 18px; font-size: var(--f-body); }
     .hero .install { margin-top: 22px; }
     .h5, .h6 { display: block; }
     .hill::after { content: ""; position: absolute; inset: calc(100% - 2px) 0 auto; height: 120vh; background: var(--fill); }
@@ -355,13 +358,13 @@ td:first-child code { overflow-wrap: normal; }
     .dusk .sunset { animation-name: rise; animation-range: entry 40% entry 100%; --by: -420px; }
     .dusk .stars { animation-name: appear; animation-range: entry 60% entry 100%; }
     .dusk .moonrise { animation-name: rise; animation-range: entry 65% entry 100%; --by: 260px; }
-    .dusk .hill { animation-name: climb; animation-range: entry 30% entry 100%; --from: 420px; --to: 130px; }
+    .dusk .hill { animation-name: climb; animation-range: entry 30% entry 100%; --from: 290px; --to: 0px; }
 
     @media (min-width: 960px) {
       .hero, .hero + .dawn { --h: max(100svh, 620px); }
-      .stage { --top: clamp(84px, 12svh, 120px); --title: clamp(3.6rem, min(6.6vw, 10.4svh), 5.75rem); --text: calc(var(--top) + 3.06 * var(--title) + 310px); padding-top: var(--top); }
+      .stage { --top: clamp(84px, 12svh, 120px); --title: clamp(3.6rem, min(6.6vw, 10.4svh), 5.75rem); --text: calc(var(--top) + 3.06 * var(--title) + 320px); padding-top: var(--top); }
       .hero h1 { font-size: var(--title); line-height: 1.02; }
-      .lead { font-size: 1.28rem; }
+      .lead { font-size: var(--f-large); }
       .window { animation: drift linear both; animation-timeline: --dawn; animation-range: cover; }
       .window.night { --by: 40px; }
       .window.day { --by: 130px; }

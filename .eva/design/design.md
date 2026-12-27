@@ -8,7 +8,8 @@ Cierras de noche y sigues a la mañana. La página empieza de noche, amanece mie
 ## Valores
 Viven en `:root` de `site/style.css`. Acá va para qué se usa cada uno.
 - **Títulos**: Young Serif, en un solo peso. También en las diferencias de costo y en los nombres de "Qué hace".
-- **Texto**: Figtree. Destacado en 700. Nunca menos de 15 px.
+- **Texto**: Figtree. Destacado en 700.
+- **Tamaños**: seis en total, y todo texto usa uno. `--f-small` 16 (notas, menú, código), `--f-body` 18, `--f-large` 22 (bajada, nombres de "Qué hace"), `--f-head` 28 a 32 (marca, diferencias de costo, subtítulos), `--f-title` 35 a 56 (títulos, `/clear`, el resultado) y `--f-hero` hasta 92, solo la primera pantalla.
 - **Comandos y archivos**: la monoespaciada del sistema.
 - **Noche** (`--night`, `--terminal`, `--hills`): encabezado, primera pantalla, bloques de comandos y pie.
 - **Día** (`--page`, `--surface`): todo lo que se lee con calma.

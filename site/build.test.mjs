@@ -108,8 +108,8 @@ test('the built site has both languages and no broken links', () => {
     const html = Object.fromEntries(pages.map((p) => [p, readFileSync(path.join(outDir, p), 'utf8')]))
     const css = readFileSync(path.join(outDir, 'style.css'), 'utf8')
     for (const [, url] of css.matchAll(/url\(([^)]+)\)/g)) assert.ok(existsSync(path.join(outDir, url)), url)
-    assert.match(html['index.html'], /With EVA it answers in [\d.]+ steps?\. Without EVA, in [\d.]+\./)
-    assert.match(html['es/index.html'], /Con EVA responde en [\d,]+ pasos?\. Sin EVA, en [\d,]+\./)
+    assert.match(html['index.html'], /With EVA it answers in [\d.]+&nbsp;steps?\.<br>Without EVA, in [\d.]+\./)
+    assert.match(html['es/index.html'], /Con EVA responde en [\d,]+&nbsp;pasos?\.<br>Sin EVA, en [\d,]+\./)
     const tracks = [...html['benchmarks/index.html'].matchAll(/class="(low|high)" style="--at:([\d.]+)"/g)]
     assert.ok(tracks.length > 0)
     for (let i = 0; i < tracks.length; i += 2) {
