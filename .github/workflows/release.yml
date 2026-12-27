@@ -4,7 +4,9 @@ name: Release
 # create the tag and a GitHub Release with the notes from
 # changelog/<version>.md. Pushes without a version bump do nothing.
 # The tests have to pass first. Then it also publishes the site (site/) to
-# GitHub Pages. Pull requests run the tests, validate the changelog and build
+# Cloudflare (eva.altamaquina.com), and to GitHub Pages so old links keep
+# working. Cloudflare needs two repository secrets: CLOUDFLARE_API_TOKEN and
+# CLOUDFLARE_ACCOUNT_ID. Pull requests run the tests, validate the changelog and build
 # the site, and never release or publish.
 
 on:
@@ -17,6 +19,10 @@ on:
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
+
+# Pinned: raise it on purpose.
+env:
+  WRANGLER: wrangler@4.177.0
 
 jobs:
   test:
@@ -114,6 +120,10 @@ jobs:
       - name: Build site
         run: node site/build.mjs
 
+      # Checks the Cloudflare configuration without publishing or needing an account.
+      - name: Check Cloudflare deploy
+        run: npx --yes "$WRANGLER" deploy --config site/wrangler.jsonc --dry-run
+
       - if: github.event_name != 'pull_request'
         uses: actions/upload-pages-artifact@v3
         with:
@@ -132,3 +142,29 @@ jobs:
     steps:
       - id: deploy
         uses: actions/deploy-pages@v4
+
+  cloudflare:
+    needs: [site, changelog]
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    environment:
+      name: cloudflare
+      url: https://eva.altamaquina.com
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Build site
+        run: node site/build.mjs
+
+      - name: Deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: npx --yes "$WRANGLER" deploy --config site/wrangler.jsonc
