@@ -11,7 +11,7 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { check, findBrowser, isAllowed, memoryProblem, mergeProblems, requestProblem, targetUrl } from './check.mjs'
 
 const doc = (body, head = '<meta name="viewport" content="width=device-width, initial-scale=1">') =>
-  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Page</title>${head}<style>body{margin:16px;font:16px/1.5 sans-serif}button{min-height:44px;padding:0 16px}</style></head><body>${body}</body></html>`
+  `<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Page</title>${head}<style>body{margin:16px;font:16px/1.5 sans-serif}button{min-height:44px;padding:0 16px}input,select{font-size:16px}</style></head><body>${body}</body></html>`
 
 const PAGES = {
   // Faults: path → [html, kind, text the report must have]
@@ -25,6 +25,11 @@ const PAGES = {
   '/no-viewport': [doc('<p>x</p>', ''), 'viewport', /980 px wide on a 375 px phone/],
   '/small-target': [doc('<button style="min-height:0;height:20px;padding:0 8px">Send</button>'), 'target', /<button> "Send" is \d+×20 px/],
   '/no-name': [doc('<button><svg width="20" height="20"></svg></button>'), 'name', /button has no accessible name: <button>/],
+  '/pale': [doc('<main style="background:oklch(1 0 0)"><p style="color:rgb(0 0 0 / .4)">Due on Friday</p></main>'), 'contrast', /<p> "Due on Friday" is #999999 on #ffffff: 2\.8:1, needs 4\.5:1/],
+  '/faded': [doc('<div style="background:#222;color:#fff"><p style="opacity:.3">Paid</p></div>'), 'contrast', /"Paid" is #\w+ on #222222/],
+  '/placeholder': [doc('<input aria-label="Client" placeholder="Name" style="height:44px;font-size:16px;background:#fff"><style>::placeholder{color:#bbb}</style>'), 'contrast', /is #bbbbbb on #ffffff/],
+  '/tiny': [doc('<p style="font-size:10px">Terms apply</p>'), 'text', /"Terms apply" is 10 px/],
+  '/zoom': [doc('<label>Client <input id="c" style="height:44px;font-size:14px"></label>'), 'zoom', /<input#c> has text of 14 px/],
   '/input-no-name': [doc('<input style="height:44px">'), 'name', /textbox has no accessible name/],
 }
 const HEALTHY = {
@@ -35,10 +40,17 @@ const HEALTHY = {
   // Wide content in its own scroller, a decoration that is clipped, and a closed menu.
   '/scroller': doc(`<style>html{overflow-x:hidden}</style><div style="overflow-x:auto"><table style="width:900px"><tr><td>x</td></tr></table></div>
     <div style="position:absolute;right:-200px;top:0;width:300px;height:10px"></div><nav style="display:none"><button style="min-height:0"></button></nav>`),
+  // Large text needs less; what is behind the rest cannot be known, is disabled, or is only for screen readers.
+  '/contrast': doc(`<h1 style="font-size:32px;color:#888">Invoices</h1><p style="background:linear-gradient(#000,#333);color:#fff">Gradient</p>
+    <div style="position:relative;height:60px"><div style="position:absolute;inset:0;background:#111"></div><p style="position:relative;color:#fff">Over a sibling</p></div>
+    <button disabled style="color:#ccc;background:#fff">Old</button><span aria-hidden="true" style="color:#eee">~</span>
+    <span style="position:absolute;width:1px;height:1px;overflow:hidden;color:#fff">For readers</span>`),
   '/dialog': doc('<p id="p">x</p><script>if (confirm("Delete?")) console.error("accepted"); console.warn("only a warning")</script>'),
   '/stream': doc('<p>x</p><script>new EventSource("/events"); const c = new AbortController(); fetch("/api/slow", { signal: c.signal }).catch(() => {}); c.abort()</script>'),
   '/covered': doc('<button>Pay</button><div id="cookies" style="position:fixed;inset:0;background:#fff">Cookies</div>'),
   '/webgl': doc('<canvas id="c"></canvas><script>if (!document.getElementById("c").getContext("webgl")) console.error("no webgl")</script>'),
+  '/look': doc(`<h1 style="font:32px Georgia, serif">Hi</h1><p>One</p><p>Two <small style="font-size:14px">three</small></p>
+    <button style="font:inherit;border-radius:8px">Go</button><button style="font:inherit;border-radius:50%">Up</button><div style="border-radius:4px">No box</div>`),
   '/tall': doc('<div style="height:5000px">x</div>'),
 }
 
@@ -121,7 +133,7 @@ describe('faults', () => {
       assert.equal(result.problems.length, 1, JSON.stringify(result.problems))
       assert.match(result.problems[0].detail, text)
       // What only happens on a phone is reported only there.
-      const isPhoneOnly = ['overflow', 'viewport', 'target'].includes(kind)
+      const isPhoneOnly = ['overflow', 'viewport', 'target', 'zoom'].includes(kind)
       assert.deepEqual(result.problems[0].places, isPhoneOnly ? ['ideal 375'] : ['ideal 375', 'ideal 1440'])
     })
   }
@@ -143,6 +155,12 @@ describe('healthy pages report nothing', () => {
       }
     })
   }
+})
+
+test('the look of the page: its sizes, typefaces and corners, once each', async () => {
+  const result = await run('/look', { widths: [375, 1440] })
+  assert.deepEqual(result.problems, [])
+  assert.deepEqual(result.look, { state: 'ideal', width: 1440, sizes: [14, 16, 32], faces: ['Georgia', 'sans-serif'], corners: ['8px', 'round'] })
 })
 
 describe('limits', () => {

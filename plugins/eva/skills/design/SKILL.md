@@ -8,11 +8,12 @@ description: Use before building or changing any user interface, to fix the visu
 Do this before writing interface code.
 
 ## First step: read the references
-This page is the summary; the decisions are in six files in this skill's folder (its base directory is given when the skill loads). Before writing any interface code, Read the ones that apply, all in one go:
+This page is the summary; the decisions are in seven files in this skill's folder (its base directory is given when the skill loads). Before writing any interface code, Read the ones that apply, all in one go:
 - `references/saved.md`: when `.eva/design/design.md` does not exist yet, or the request changes the project's style. It says how to write the design down and when to save a version.
 - `references/direction.md`: always when the project has no visual system yet, such as a first screen.
 - `references/drawing.md`: right after `direction.md`, when there is no design and no screens yet, or the user wants another style. The user picks the look from drawings, before you build.
 - `references/craft.md`: whenever you draw a direction, build a screen or rework one. What finished looks like, and how to criticize your own work before showing it.
+- `references/app.md`: when the project has or will have more than one screen. Pieces that repeat, getting around, and the numbers every screen meets.
 - `references/screens.md`: when you build or rework a screen. It is split by type: list, form, detail, dashboard, landing, settings.
 - `references/states.md`: when the screen loads data or has actions.
 
@@ -61,6 +62,6 @@ For raster images, sprites or illustrations, use the `mcp__eva__generate_image` 
 - Information never depends on color alone.
 
 ## Check before saying done
-If the user wants the screen checked, use `mcp__eva__check_screen`: it opens the screen at phone and desktop width, simulates the states and walks the main action. Fix what it reports, then Read one screenshot per width. If they do not want it, do not open a browser: read the code for the four states and the end of each action, and do not claim you saw the screen.
+If the user wants the screen checked, use `mcp__eva__check_screen`: it opens the screen at phone and desktop width, simulates the states and walks the main action. Fix what it reports, compare its "Look" line with the saved design, then Read one screenshot per width. If they do not want it, do not open a browser: read the code for the four states and the end of each action, and do not claim you saw the screen.
 
 Either way, criticize the design as `references/craft.md` says: name its three weakest points and fix them. If a check could not run, say so.

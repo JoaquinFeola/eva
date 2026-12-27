@@ -1,12 +1,13 @@
 # State · 2026-12-27
 
 ## Doing
-La 2.1.0 está lista en la rama `check-screen` (local, sin subir): diseño guardado, direcciones dibujadas y el personaje en Claude Code, con `main` ya traído, versión y novedades en los dos idiomas. Falta el OK del usuario para publicarla.
+La 2.1.0 está lista en la rama `check-screen` (local, sin subir): diseño guardado, direcciones dibujadas, estándares para la app completa con mediciones, elección del package manager y el personaje en Claude Code, con `main` ya traído, versión y novedades en los dos idiomas. Falta el OK del usuario para publicarla.
 
 ## Next steps
 - Publicar: subir `check-screen`, abrir el PR y mergearlo. Al llegar a main sale el release v2.1.0 y se despliega el sitio.
 - Ver el personaje dentro de Claude Code en una sesión nueva (Claude no lo vio).
 - 2.1: sesión real y etapa 4, medición a ciegas. De la 2.0 quedan la prueba real, la medición, y Firefox y Safari.
+- El sitio de EVA usa 15 tamaños de letra a 1440 px (lo marcó la medición nueva): unificarlos a unos 6 si el usuario quiere.
 - Borrar la copia de trabajo y las ramas ya mergeadas (`release-2.0`, `site-eva`, `site-eva-phone`).
 
 ## Blockers

@@ -77,3 +77,5 @@ Formato: fecha · decisión · quién (usuario / Claude / acordado) · por qué
 2026-12-26 · el encabezado del sitio queda fijo; en celular solo la fila de enlaces · usuario (se perdía) / Claude (cómo) · dos filas ocupan mucho
 2026-12-26 · EVA tiene voz (Selena en español) y el sitio una presentación en la primera visita · usuario (pedirlo, la voz) / Claude (habla solo si la tocan, se puede silenciar, Luna en inglés) · los navegadores no dejan sonar antes de un toque, y un sonido solo molesta
 2026-12-26 · en celular EVA descansa entera, a 6 px del borde · usuario · quedaba muy escondida
+2026-12-27 · al empezar un proyecto de JavaScript o TypeScript se elige el package manager; si ya hay lockfile o `packageManager`, se usa ese sin preguntar · usuario (pedirlo) / Claude (pnpm recomendado, `project_start` lo exige) · sin eso Claude usaba npm sin avisar
+2026-12-27 · los estándares de diseño suman la app completa (`references/app.md`), y la verificación mide contraste, letra chica, zoom de iPhone y cuántos valores distintos se usan · usuario (mejorarlos) / Claude (cómo) · lo que se mide no depende de que Claude se acuerde

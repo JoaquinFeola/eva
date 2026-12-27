@@ -35,21 +35,26 @@ import { CHECK_HEADER, CHECK_NOTICE, checkAnswer, isCheckOwed, isScreenFile, new
 import {
   CATALOG,
   CATALOG_PLUGINS,
+  LOCKFILES,
   MARKERS,
   MARKETPLACE,
   MCP_NAMES,
+  PACKAGE_MANAGERS,
   STACK_IDS,
+  asPackageManager,
   detectStack,
   extMarker,
   mcpServer,
   missingMcps,
   missingPlugins,
+  packageManagerOf,
   suggestedMcps,
   suggestedPlugins,
+  usesPackages,
   workspacePatterns,
 } from './stack'
 
-export { CATALOG, STACK_IDS, detectStack, missingMcps, missingPlugins, parseCloudflare, parseCloudflareAccounts, parseGemini, parseWranglerToken, cloudflareAccountsConfig, splitNeurons, usageLine, cloudflareCurlConfig }
+export { CATALOG, STACK_IDS, detectStack, missingMcps, missingPlugins, packageManagerOf, parseCloudflare, parseCloudflareAccounts, parseGemini, parseWranglerToken, cloudflareAccountsConfig, splitNeurons, usageLine, cloudflareCurlConfig }
 
 // Project memory, relative to the session folder.
 const DIR = '.eva'
@@ -82,7 +87,7 @@ const ARCHITECTURE: Record<(typeof SCALES)[number], string> = {
   growing: 'Split modules when it hurts, not before. Measure before optimizing.',
 }
 const NEW_PROJECT = `## New project
-This folder is not a project. If the user wants to start something new here: one AskUserQuestion call for what they are building and for whom, the stack if they have not said it, the scale (prototype / small / growing) and the context limit (350k recommended, 200k minimum). Then call \`mcp__eva__${START_TOOL}\` (load it with ToolSearch if needed). Otherwise ignore this.`
+This folder is not a project. If the user wants to start something new here: one AskUserQuestion call for what they are building and for whom, the stack if they have not said it, the scale (prototype / small / growing) and the context limit (350k recommended, 200k minimum). If the stack is JavaScript or TypeScript with packages, also ask which package manager, even if you proposed the stack: ${PACKAGE_MANAGERS.join(' / ')}, the first recommended; in a second call when the first already has 4 questions. Then call \`mcp__eva__${START_TOOL}\` (load it with ToolSearch if needed). Otherwise ignore this.`
 const STATE_MAX_CHARS = 4_000
 const GLOSSARY_MAX_CHARS = 3_000
 const REQUESTS_KEPT = 6
@@ -144,6 +149,7 @@ const IMPLEMENTER_PROMPT = `You are EVA's implementer. You carry out a spec or p
 - Before writing interface code, read .eva/design/design.md if it exists and use its values and pieces.
 - If the spec is ambiguous or contradicts the code, stop and return the concrete question instead of guessing.
 - Code without "just in case" abstractions, comments that restate the code, or empty layers.
+- In a JavaScript project install and run scripts with its package manager (eva.json or the lockfile), never another one.
 - When done, verify (tests, build, or whatever the definition of done says). Run heavy commands one at a time, never in parallel, and stop what you started: the user is using this computer.
 Final answer, at most 12 lines: files touched, verification result, what is left.`
 
@@ -535,6 +541,14 @@ async function readStack($: Dollar): Promise<string[]> {
   return [...new Set([...declared, ...detectStack(files, members)])]
 }
 
+// The package manager of a JavaScript project, or undefined when nothing says it.
+async function readPackageManager($: Dollar) {
+  const names = Object.keys(LOCKFILES)
+  const found = await Promise.all(names.map(name => exists($, name)))
+
+  return packageManagerOf(await readIf($, 'package.json'), names.filter((_, index) => found[index]), (await readJson($, EVA_JSON))?.packageManager)
+}
+
 // Names of the servers in .mcp.json.
 async function mcpPresent($: Dollar): Promise<string[]> {
   const servers = (await readJson($, MCP_JSON))?.mcpServers
@@ -558,12 +572,14 @@ async function enabledPlugins($: Dollar): Promise<string[]> {
 // What the project still needs: eva.json, a context limit, plugins.
 async function pendingSetup($: Dollar) {
   const stack = await readStack($)
-  const [local, enabled, hasLimit, hasConfig, mcps] = await Promise.all([
+  const [local, enabled, hasLimit, hasConfig, mcps, hasPackages, manager] = await Promise.all([
     readLocal($),
     enabledPlugins($),
     projectLimit($),
     exists($, EVA_JSON),
     mcpPresent($),
+    exists($, 'package.json'),
+    readPackageManager($),
   ])
 
   return {
@@ -573,6 +589,9 @@ async function pendingSetup($: Dollar) {
     mcps,
     needsScale: !hasConfig,
     needsLimit: hasLimit === undefined,
+    // Only with the first setup: later, the project already works with one.
+    needsManager: !hasConfig && hasPackages && manager === undefined,
+    manager,
     missing: [...missingPlugins(stack, enabled, local.rejected), ...missingMcps(stack, mcps, local.rejected)],
   }
 }
@@ -593,10 +612,13 @@ async function setupQuestion($: Dollar) {
   if (pending.needsLimit) {
     asks.push('context limit: 350k (recommended), 200k (minimum, cheaper per message) or another value of at least 200k')
   }
+  if (pending.needsManager) {
+    asks.push(`package manager: ${PACKAGE_MANAGERS.join(' / ')} (the first recommended)`)
+  }
   // AskUserQuestion takes 2 to 4 options a question and 4 questions a call: at most two
-  // balanced plugin questions, and a lone plugin becomes a yes/no question.
+  // balanced plugin questions, one if the package manager is asked too (the rest wait for the next session), and a lone plugin becomes a yes/no question.
   const label = (name: string) => (MCP_NAMES.includes(name) ? `${name} (MCP server)` : name)
-  const offered = pending.missing.slice(0, 8)
+  const offered = pending.missing.slice(0, pending.needsManager ? 4 : 8)
   const groups = Math.ceil(offered.length / 4)
   const size = Math.ceil(offered.length / Math.max(groups, 1))
   for (let start = 0; start < offered.length; start += size) {
@@ -616,7 +638,7 @@ Then call \`mcp__eva__${SETUP_TOOL}\` (load it with ToolSearch if needed) with w
 If there is no AGENTS.md at the project root, offer to create it (at most 30 lines: stack, commands, conventions) and a CLAUDE.md that imports it with \`@AGENTS.md\`. If there is no README.md, or it does not say what the project is and how to run it, offer to write it too. You write those files, the tool does not.`
 }
 
-type SetupInput = { scale?: unknown; limit?: unknown; install?: unknown; reject?: unknown }
+type SetupInput = { scale?: unknown; packageManager?: unknown; limit?: unknown; install?: unknown; reject?: unknown }
 
 // Applies what the user chose: eva.json, the limit, plugin installs (this project only), local.json.
 async function setupProject($: Dollar, input: SetupInput): Promise<{ text: string } | { deny: string }> {
@@ -625,6 +647,10 @@ async function setupProject($: Dollar, input: SetupInput): Promise<{ text: strin
   const scale = input.scale
   if (scale !== undefined && !SCALES.some(one => one === scale)) {
     return { deny: `Scale must be one of: ${SCALES.join(', ')}.` }
+  }
+  const packageManager = asPackageManager(input.packageManager)
+  if (input.packageManager !== undefined && packageManager === undefined) {
+    return { deny: `The package manager must be one of: ${PACKAGE_MANAGERS.join(', ')}.` }
   }
   const unknown = install.filter(name => !INSTALLABLE.includes(name))
   if (unknown.length > 0) {
@@ -644,13 +670,17 @@ async function setupProject($: Dollar, input: SetupInput): Promise<{ text: strin
     await write($, EVA_JSON, `${JSON.stringify({ version: 1, ...(await readJson($, EVA_JSON)), scale, stack: await readStack($) }, null, 2)}\n`)
     done.push(`Scale ${String(scale)} saved to ${EVA_JSON}.`)
   }
+  if (packageManager !== undefined) {
+    await write($, EVA_JSON, `${JSON.stringify({ version: 1, ...(await readJson($, EVA_JSON)), packageManager }, null, 2)}\n`)
+    done.push(`Package manager ${packageManager} saved to ${EVA_JSON}. Use it for every install and script.`)
+  }
 
   done.push(...(await applyChoices($, install, reject)))
 
   return { text: done.length > 0 ? done.join('\n') : 'Nothing to change.' }
 }
 
-type StartInput = { name?: unknown; vision?: unknown; stack?: unknown; scale?: unknown; limit?: unknown; install?: unknown; reject?: unknown }
+type StartInput = { name?: unknown; vision?: unknown; stack?: unknown; packageManager?: unknown; scale?: unknown; limit?: unknown; install?: unknown; reject?: unknown }
 
 // Creates a new project's files in an empty folder. Validates everything before writing.
 async function startProject($: Dollar, input: StartInput): Promise<{ text: string } | { deny: string }> {
@@ -668,6 +698,10 @@ async function startProject($: Dollar, input: StartInput): Promise<{ text: strin
   const badStack = stack.filter(id => !STACK_IDS.includes(id))
   if (badStack.length > 0) {
     return { deny: `Unknown stack ids: ${badStack.join(', ')}.` }
+  }
+  const packageManager = asPackageManager(input.packageManager)
+  if (packageManager === undefined && (usesPackages(stack) || input.packageManager !== undefined)) {
+    return { deny: `This stack needs a package manager: ${PACKAGE_MANAGERS.join(', ')}. Ask the user which one if they have not said it, then call this again with packageManager.` }
   }
   if (scale === undefined) {
     return { deny: `Scale must be one of: ${SCALES.join(', ')}.` }
@@ -689,12 +723,13 @@ async function startProject($: Dollar, input: StartInput): Promise<{ text: strin
 
   const date = new Date(await $.clock.now()).toISOString().slice(0, 10)
   const ids = stack.length > 0 ? stack.join(', ') : 'none'
+  const withManager = packageManager === undefined ? '' : `, packages with ${packageManager}`
   const files: Array<[path: string, text: string]> = [
-    [EVA_JSON, `${JSON.stringify({ version: 1, scale, stack }, null, 2)}\n`],
+    [EVA_JSON, `${JSON.stringify({ version: 1, scale, stack, packageManager }, null, 2)}\n`],
     [STATE, `# State\n\n## Doing\nProject started: ${name}.\n\n## Next steps\n- Write README.md, AGENTS.md and CLAUDE.md.\n- Write the first spec in .eva/specs/ with the user.\n\n## Blockers\nNone.\n`],
     [GLOSSARY, '# Glossary\n\n| Term | Meaning | Avoid |\n| --- | --- | --- |\n'],
-    [DECISIONS, `# Decisions\n\n- ${date} · Started ${name}: stack ${ids}, scale ${scale} · user · ${cut(vision.replace(/\s+/g, ' '), 120)}\n`],
-    [`${SPECS}/vision.md`, `# ${name}\n\n## For whom and why\n${vision}\n\n## Scale\n${scale}. ${ARCHITECTURE[scale]}\n\n## Stack\n${ids}\n`],
+    [DECISIONS, `# Decisions\n\n- ${date} · Started ${name}: stack ${ids}${withManager}, scale ${scale} · user · ${cut(vision.replace(/\s+/g, ' '), 120)}\n`],
+    [`${SPECS}/vision.md`, `# ${name}\n\n## For whom and why\n${vision}\n\n## Scale\n${scale}. ${ARCHITECTURE[scale]}\n\n## Stack\n${ids}${withManager}\n`],
   ]
   const done = [limit.text]
   for (const [path, text] of files) {
@@ -707,6 +742,9 @@ async function startProject($: Dollar, input: StartInput): Promise<{ text: strin
   projectFlag = undefined
 
   done.push(...(await applyChoices($, install, strings(input.reject))))
+  if (packageManager !== undefined) {
+    done.push(`Use ${packageManager} to create the project and for every install and script, and commit its lockfile only. If it is not installed, tell the user how to install it and ask before doing it.`)
+  }
   done.push('Next: write README.md (what it is, for whom, how to run it; only what is true today), AGENTS.md (stack, commands, conventions, at most 30 lines) and a CLAUDE.md with `@AGENTS.md`, then the first spec with the user.')
 
   return { text: done.join('\n') }
@@ -1264,6 +1302,10 @@ async function memoryBlock($: Dollar) {
   if (await exists($, DESIGN)) {
     parts.push(`## Design\nThis project has a saved design in ${DESIGN}. Read it before any interface work.`)
   }
+  const manager = (await exists($, 'package.json')) ? await readPackageManager($) : undefined
+  if (manager !== undefined) {
+    parts.push(`## Package manager\nThis project uses ${manager}: use it for every install and script, and do not leave the lockfile of another one.`)
+  }
   if (await isCheckOff($)) {
     parts.push(`## Screen check\nOff in this project (${EVA_JSON}): do not ask about it. Check a screen only if the user asks for it.`)
   }
@@ -1333,11 +1375,12 @@ export const register: Register = on => {
     await refreshLimit($)
     await $.tool.register({
       name: SETUP_TOOL,
-      description: `Saves this project's setup: scale (eva.json), context limit (autoCompactWindow, minimum ${MIN_LIMIT} tokens, recommended ${DEFAULT_LIMIT}) and plugins or MCP servers to install for this project only. Use it only with what the user picked; ones they did not pick go in reject.`,
+      description: `Saves this project's setup: scale and package manager (eva.json), context limit (autoCompactWindow, minimum ${MIN_LIMIT} tokens, recommended ${DEFAULT_LIMIT}) and plugins or MCP servers to install for this project only. Use it only with what the user picked; ones they did not pick go in reject.`,
       inputSchema: {
         type: 'object',
         properties: {
           scale: { type: 'string', enum: [...SCALES] },
+          packageManager: { type: 'string', enum: [...PACKAGE_MANAGERS], description: 'JavaScript projects only: the one the user chose' },
           limit: { type: 'integer', minimum: MIN_LIMIT, description: 'Tokens to compact at, e.g. 350000' },
           install: { type: 'array', items: { type: 'string', enum: INSTALLABLE }, description: 'Plugins or MCP servers to install in this project' },
           reject: { type: 'array', items: { type: 'string' }, description: 'Plugins or MCP servers the user declined: they are not suggested again' },
@@ -1354,6 +1397,7 @@ export const register: Register = on => {
           name: { type: 'string', maxLength: 60 },
           vision: { type: 'string', maxLength: 600, description: 'What is built, for whom and why' },
           stack: { type: 'array', items: { type: 'string', enum: STACK_IDS }, description: 'Stack ids the user chose' },
+          packageManager: { type: 'string', enum: [...PACKAGE_MANAGERS], description: 'Required with a JavaScript or TypeScript stack: the one the user chose' },
           scale: { type: 'string', enum: [...SCALES] },
           limit: { type: 'integer', minimum: MIN_LIMIT, description: 'Tokens to compact at, default 350000' },
           install: { type: 'array', items: { type: 'string', enum: INSTALLABLE }, description: 'Plugins or MCP servers to install in this project' },
@@ -1381,7 +1425,7 @@ export const register: Register = on => {
     })
     await $.tool.register({
       name: SCREEN_TOOL,
-      description: 'Open a web screen of this project in the installed browser, without a window, and report what is broken: console errors, failed requests, content wider than the screen, small tap targets, controls without a name, and steps that do not work. Saves a screenshot per state and width. Start the app yourself first and pass its localhost address, or pass the path of an .html file. The steps really run on the local app: when an action would leave this machine (send an email, charge a card), give the ideal state a network rule for that request. Never use it with a login that needs real credentials.',
+      description: 'Open a web screen of this project in the installed browser, without a window, and report what is broken: console errors, failed requests, content wider than the screen, small tap targets, controls without a name, low contrast, tiny text, and steps that do not work. Also lists the text sizes, typefaces and corners in use. Saves a screenshot per state and width. Start the app yourself first and pass its localhost address, or pass the path of an .html file. The steps really run on the local app: when an action would leave this machine (send an email, charge a card), give the ideal state a network rule for that request. Never use it with a login that needs real credentials.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -1713,6 +1757,9 @@ export const register: Register = on => {
     lines.push(`Scale: ${typeof config?.scale === 'string' ? config.scale : 'not set'}`)
     const pending = await pendingSetup($)
     lines.push(`Stack: ${pending.stack.length > 0 ? pending.stack.join(', ') : 'none detected'}`)
+    if (pending.manager !== undefined) {
+      lines.push(`Package manager: ${pending.manager}`)
+    }
     const suggested = suggestedPlugins(pending.stack)
     if (suggested.length > 0) {
       lines.push('Suggested plugins:')

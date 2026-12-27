@@ -20,7 +20,7 @@ Abre una sesión nueva en tu proyecto. EVA está escrita para usar Opus como mod
 ## Primera sesión
 
 - **En un proyecto existente**, EVA detecta el stack y pregunta una sola vez por la escala del proyecto, su límite de contexto y qué plugins instalar. Los plugins se instalan solo para ese proyecto.
-- **En una carpeta vacía**, cuéntale a Claude qué quieres construir. EVA pregunta la visión, el stack y la escala, y crea la memoria del proyecto.
+- **En una carpeta vacía**, cuéntale a Claude qué quieres construir. EVA pregunta la visión, el stack y la escala, y crea la memoria del proyecto. Con un stack de JavaScript o TypeScript pregunta también el gestor de paquetes: pnpm (recomendado), npm, yarn o bun.
 - **En cualquier otra carpeta**, EVA no escribe archivos de proyecto.
 
 ## Qué hace
@@ -34,7 +34,7 @@ Abre una sesión nueva en tu proyecto. EVA está escrita para usar Opus como mod
 | Skills | `eva:product` antes de planificar, `eva:design` antes de trabajar en interfaces, `eva:copy` antes de escribir textos para personas. Se cargan solo cuando hacen falta. |
 | Diseño | Antes de la primera pantalla, Claude dibuja tres direcciones y eliges mirando: una, una mezcla u otra cosa. Lo elegido se guarda en `.eva/design/` con sus motivos y una copia de cada versión que apruebas, y las pantallas nuevas parten de ahí. Si el proyecto ya tiene pantallas, anota el estilo que tienen y te pide confirmarlo. |
 | Imágenes | `generate_image` con Cloudflare, Codex o Gemini. EVA pregunta cuál en cada pedido, y Claude también puede dibujarla en SVG o código. Codex y Gemini pueden partir de una imagen que ya tengas. |
-| Verificación de pantalla | Cuando un pedido cambia una pantalla web, Claude pregunta antes de empezar si la verifica al terminar. Si dices que sí, abre la pantalla, recorre sus estados y la acción principal, y corrige lo que falla. |
+| Verificación de pantalla | Cuando un pedido cambia una pantalla web, Claude pregunta antes de empezar si la verifica al terminar. Si dices que sí, abre la pantalla, recorre sus estados y la acción principal, y corrige lo que falla. También mide el contraste y el tamaño de los textos, y lista los tamaños de letra, tipografías y bordes redondeados en uso. |
 | EVA, el personaje | Un ovillo que guarda el hilo de tu trabajo, sobre el prompt. Su cara muestra si te espera, trabaja, se trabó con un error o terminó. En una terminal es una carita de texto. |
 | Tema | Un aspecto de noche en la app de escritorio: estrellas, colinas y una casa con la luz prendida. |
 
@@ -42,7 +42,7 @@ Abre una sesión nueva en tu proyecto. EVA está escrita para usar Opus como mod
 
 | Comando | Qué hace |
 | --- | --- |
-| `/eva` | Muestra el uso, el stack, los plugins sugeridos, los proveedores de imágenes y la memoria del proyecto. |
+| `/eva` | Muestra el uso, el stack, el gestor de paquetes, los plugins sugeridos, los proveedores de imágenes y la memoria del proyecto. |
 | `/eva limit 300k` | Cambia el límite de contexto del proyecto. |
 | `/eva clean` | Quita los plugins instalados para carpetas de proyecto que ya no existen. Los proyectos en un disco desconectado se conservan. |
 
@@ -50,7 +50,7 @@ Abre una sesión nueva en tu proyecto. EVA está escrita para usar Opus como mod
 
 | Archivo | ¿Va en git? | Qué guarda |
 | --- | --- | --- |
-| `eva.json` | Sí | Escala, stack y configuración de imágenes y de la verificación de pantalla. |
+| `eva.json` | Sí | Escala, stack, gestor de paquetes y configuración de imágenes y de la verificación de pantalla. |
 | `.eva/state.md`, `decisions.md`, `glossary.md`, `specs/` | Sí | La memoria del proyecto. |
 | `.eva/design/` | Sí | El diseño vigente (`design.md`), su historial, cada versión aprobada y las direcciones dibujadas. |
 | `.claude/settings.json` | Sí | Límite de contexto y plugins del proyecto. |
@@ -61,6 +61,8 @@ Abre una sesión nueva en tu proyecto. EVA está escrita para usar Opus como mod
 Necesita Node y Chrome, Edge o Chromium instalados, y solo abre páginas de tu equipo: `localhost` o un archivo `.html` del proyecto. Mira la pantalla en ancho de teléfono y de escritorio, e informa errores de consola, pedidos fallidos, contenido que no entra, botones difíciles de tocar, controles sin nombre y pasos que no funcionan.
 
 Funciona sin ventana y sin usar la placa de video, hace una verificación por vez en cada sesión y no empieza con menos de 1 GB de memoria libre (macOS no informa bien ese dato, así que ahí no se controla).
+
+Mide el contraste solo donde el fondo es un color liso: el texto sobre una imagen o un degradado queda para que Claude lo juzgue en la captura.
 
 Cuando Claude dibuja direcciones para que elijas, la pregunta es por los dibujos: si dices que sí, los mira y los corrige antes de mostrártelos.
 

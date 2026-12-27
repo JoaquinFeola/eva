@@ -20,7 +20,7 @@ Open a new session in your project. EVA is written for Opus as the main model an
 ## First session
 
 - **In an existing project**, EVA detects the stack and asks one time for the project's scale, its context limit and which plugins to install. Plugins are installed for that project only.
-- **In an empty folder**, tell Claude what you want to build. EVA asks for the vision, stack and scale, and creates the project memory.
+- **In an empty folder**, tell Claude what you want to build. EVA asks for the vision, stack and scale, and creates the project memory. With a JavaScript or TypeScript stack it also asks for the package manager: pnpm (recommended), npm, yarn or bun.
 - **In any other folder**, EVA does not write project files.
 
 ## What it does
@@ -34,7 +34,7 @@ Open a new session in your project. EVA is written for Opus as the main model an
 | Skills | `eva:product` before planning, `eva:design` before interface work, `eva:copy` before text people read. They load only when needed. |
 | Design | Before the first screen, Claude draws three directions of it and you choose by looking: one, a mix, or something else. The choice is saved in `.eva/design/` with the reasons and a copy of every version you approve, and new screens are built with it. If the project already has screens, it writes down their look and asks you to confirm it. |
 | Images | `generate_image` with Cloudflare, Codex or Gemini. EVA asks which one on every request, and Claude can also draw it as SVG or code. Codex and Gemini can start from an image you already have. |
-| Screen check | When a request changes a web screen, Claude asks before starting whether to check it at the end. If you say yes, it opens the screen, goes through its states and main action, and fixes what fails. |
+| Screen check | When a request changes a web screen, Claude asks before starting whether to check it at the end. If you say yes, it opens the screen, goes through its states and main action, and fixes what fails. It also measures text contrast and size, and lists the text sizes, typefaces and corners in use. |
 | EVA, the character | A ball of yarn that keeps the thread of your work, above the prompt. Her face shows if she is waiting for you, working, stuck on an error or done. In a terminal she is a text face. |
 | Theme | A night look in the desktop app: stars, hills and a house with its light on. |
 
@@ -42,7 +42,7 @@ Open a new session in your project. EVA is written for Opus as the main model an
 
 | Command | What it does |
 | --- | --- |
-| `/eva` | Shows usage, stack, suggested plugins, image providers and project memory. |
+| `/eva` | Shows usage, stack, package manager, suggested plugins, image providers and project memory. |
 | `/eva limit 300k` | Changes the project's context limit. |
 | `/eva clean` | Removes plugin installs of project folders that no longer exist. Projects on a disconnected drive are kept. |
 
@@ -50,7 +50,7 @@ Open a new session in your project. EVA is written for Opus as the main model an
 
 | File | Commit it? | What it holds |
 | --- | --- | --- |
-| `eva.json` | Yes | Scale, stack, image and screen check settings. |
+| `eva.json` | Yes | Scale, stack, package manager, image and screen check settings. |
 | `.eva/state.md`, `decisions.md`, `glossary.md`, `specs/` | Yes | The project memory. |
 | `.eva/design/` | Yes | The design in force (`design.md`), its history, each approved version and the drawn directions. |
 | `.claude/settings.json` | Yes | Context limit and the project's plugins. |
@@ -61,6 +61,8 @@ Open a new session in your project. EVA is written for Opus as the main model an
 It needs Node and Chrome, Edge or Chromium installed, and it only opens pages on your computer: `localhost` or an `.html` file of the project. It looks at the screen at phone and desktop width and reports console errors, failed requests, content that does not fit, buttons that are hard to tap, controls without a name and steps that do not work.
 
 It runs without a window or your graphics card, one check at a time per session, and does not start with less than 1 GB of free memory (macOS does not report this reliably, so there it is not checked).
+
+It measures contrast only where the background is a plain color: text over an image or a gradient is left for Claude to judge in the screenshot.
 
 When Claude draws directions for you to choose from, the question is about the drawings: with a yes, it looks at them and fixes them before showing them to you.
 

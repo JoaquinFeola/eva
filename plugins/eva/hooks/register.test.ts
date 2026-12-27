@@ -2,7 +2,7 @@ import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
 import { MOOD_TEXT, character } from './character'
-import { CATALOG, STACK_IDS, cacheLeft, detectStack, missingMcps, missingPlugins, cloudflareAccountsConfig, parseCloudflare, parseCloudflareAccounts, parseGemini, parseTokens, parseWranglerToken, splitNeurons, usageLine, cloudflareCurlConfig, statusLine, toMeters, until } from './register'
+import { CATALOG, STACK_IDS, cacheLeft, detectStack, missingMcps, missingPlugins, packageManagerOf, cloudflareAccountsConfig, parseCloudflare, parseCloudflareAccounts, parseGemini, parseTokens, parseWranglerToken, splitNeurons, usageLine, cloudflareCurlConfig, statusLine, toMeters, until } from './register'
 import { CHECK_HEADER, CHECK_NOTICE, checkAnswer, isScreenFile, parseScreenAnswer, screenReport } from './screen'
 
 const COMPOSE = {
@@ -334,12 +334,55 @@ const pendingText = async ($: Parameters<Parameters<typeof test>[1]>[0], on: On,
 test('setup splits five plugins into two questions of 2 to 4 options', async ($, on) => {
   const text = await pendingText($, on, {
     '.git': '',
+    'pnpm-lock.yaml': '',
     'package.json': '{"dependencies":{"next":"15","react":"19","@supabase/supabase-js":"2","stripe":"17"},"devDependencies":{"typescript":"5"}}',
   })
 
   expect(text).toContain('questions only (4)')
   expect(text).toContain('plugins (multiSelect): typescript-lsp, frontend-design, modern-web-guidance;')
   expect(text).toContain('plugins (multiSelect): supabase, stripe.')
+})
+
+test('packageManagerOf: package.json, then the lockfile, then the choice', () => {
+  expect(packageManagerOf('{"packageManager":"yarn@4.5.0"}', ['package-lock.json'], 'pnpm')).toBe('yarn')
+  expect(packageManagerOf('{}', ['bun.lock', 'bun.lockb'], 'pnpm')).toBe('bun')
+  expect(packageManagerOf('{}', ['yarn.lock', 'package-lock.json'], 'pnpm')).toBe('pnpm')
+  expect(packageManagerOf('{}', ['yarn.lock', 'package-lock.json'], undefined)).toBe(undefined)
+  expect(packageManagerOf('not json', [], 'cargo')).toBe(undefined)
+})
+
+test('setup asks for the package manager when nothing says it, within 4 questions', async ($, on) => {
+  const text = await pendingText($, on, {
+    '.git': '',
+    'package.json': '{"dependencies":{"next":"15","react":"19","@supabase/supabase-js":"2","stripe":"17"},"devDependencies":{"typescript":"5"}}',
+  })
+
+  expect(text).toContain('questions only (4)')
+  expect(text).toContain('package manager: pnpm / npm / yarn / bun')
+  expect(text).not.toContain('## Package manager')
+})
+
+test('a lockfile answers the package manager question', async ($, on) => {
+  const text = await pendingText($, on, { '.git': '', 'package.json': '{}', 'yarn.lock': '' })
+
+  expect(text).not.toContain('package manager:')
+  expect(text).toContain('This project uses yarn')
+})
+
+test('project_setup saves the package manager and keeps the rest of eva.json', async ($, on) => {
+  const { written } = setupEnv(on, { '.git': '', 'package.json': '{}', 'eva.json': '{"version":1,"scale":"small","verify":false}' })
+
+  expect(await $.tool.run({ tool: 'mcp__eva__project_setup', packageManager: 'cargo' } as never)).toHaveProperty('deny')
+  await $.tool.run({ tool: 'mcp__eva__project_setup', packageManager: 'bun' } as never)
+
+  expect(JSON.parse(written['eva.json'] ?? '{}')).toEqual({ version: 1, scale: 'small', verify: false, packageManager: 'bun' })
+})
+
+test('project_start asks no package manager without JavaScript', async ($, on) => {
+  const { written } = setupEnv(on, {})
+
+  expect(await $.tool.run({ ...START, stack: ['go'], packageManager: undefined } as never)).toHaveProperty('result')
+  expect(written['.eva/specs/vision.md']).toContain('## Stack\ngo\n')
 })
 
 test('setup asks a lone plugin as yes / no', async ($, on) => {
@@ -425,7 +468,7 @@ test('a folder that is not a project gets the new-project notice and nothing is 
   expect(written).toEqual({})
 })
 
-const START = { tool: 'mcp__eva__project_start', name: 'Pizza', vision: 'Order pizza fast for small shops', stack: ['typescript', 'next'], scale: 'small' }
+const START = { tool: 'mcp__eva__project_start', name: 'Pizza', vision: 'Order pizza fast for small shops', stack: ['typescript', 'next'], packageManager: 'pnpm', scale: 'small' }
 
 test('project_start creates the project files and the same session sees a project', async ($, on) => {
   const { written } = setupEnv(on, {})
@@ -436,11 +479,11 @@ test('project_start creates the project files and the same session sees a projec
 
   const result = (await $.tool.run({ ...START, limit: 300_000 } as never)) as { result?: string }
 
-  expect(JSON.parse(written['eva.json'] ?? '{}')).toEqual({ version: 1, scale: 'small', stack: ['typescript', 'next'] })
+  expect(JSON.parse(written['eva.json'] ?? '{}')).toEqual({ version: 1, scale: 'small', stack: ['typescript', 'next'], packageManager: 'pnpm' })
   expect(written['.eva/state.md']).toContain('## Doing\nProject started: Pizza.')
   expect(written['.eva/state.md']).toContain('## Blockers\nNone.')
   expect(written['.eva/glossary.md']).toContain('| Term | Meaning | Avoid |')
-  expect(written['.eva/decisions.md']).toContain('- 2026-12-11 · Started Pizza: stack typescript, next, scale small · user · Order pizza fast')
+  expect(written['.eva/decisions.md']).toContain('- 2026-12-11 · Started Pizza: stack typescript, next, packages with pnpm, scale small · user · Order pizza fast')
   expect(written['.eva/specs/vision.md']).toContain('A monolith organized by feature')
   expect(written['.eva/.gitignore']).toContain('local.json')
   expect(JSON.parse(written['.claude/settings.json'] ?? '{}')).toEqual({ autoCompactWindow: 300_000 })
@@ -478,6 +521,8 @@ test('project_start refuses invalid input writing nothing, and accepts a folder 
     { vision: 'v'.repeat(601) },
     { stack: ['cobol'] },
     { scale: 'huge' },
+    { packageManager: undefined },
+    { packageManager: 'cargo' },
     { limit: 150_000 },
     { install: ['evil-plugin'] },
   ]) {
@@ -1365,12 +1410,14 @@ test('screenReport groups places and names what was left out', () => {
     screens,
     problems: [{ kind: 'name', detail: 'A button has no accessible name', places: ['ideal 375', 'empty 375'] }, { kind: 'step', detail: 'Step 1', places: ['ideal 375'] }],
     unchecked: [{ state: 'error', reason: 'No request contains "/api".' }],
+    look: { state: 'ideal', width: 375, sizes: [14, 16], faces: ['Inter'], corners: [] },
   })
 
   expect(report).toContain('Checked ideal, empty at 375 px: 2 problems.')
   expect(report).toContain('has no accessible name (everywhere)')
   expect(report).toContain('Step 1 (ideal 375)')
   expect(report).toContain('- error: No request contains "/api".')
+  expect(report).toContain('Look of ideal at 375 px: 2 text sizes (14, 16), 1 typeface (Inter), 0 corners.')
   expect(report).toContain('(only the top of a longer page)')
   expect(screenReport({ ok: true, screens, problems: [], unchecked: [] })).toContain('nothing broken')
   for (const bad of ['', 'x', 'null', '{}', '{"ok":true}', '{"ok":false}']) {
