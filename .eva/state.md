@@ -1,12 +1,13 @@
 # State · 2026-12-27
 
 ## Doing
-La 2.1.0 está lista en la rama `check-screen` (local, sin subir). Se sumaron las versiones de la web por major y 12 diseños de prueba (`.eva/design/proposals/prueba-*`, con una `lamina.png` por app). Falta la opinión del usuario sobre los diseños y su OK para publicar.
+La 2.1.0 está publicada (PR 6, release v2.1.0 y eva.altamaquina.com con las versiones por major). Al usuario le gustaron los 12 diseños de prueba. Nada en curso.
 
 ## Next steps
-- Ajustar los estándares con lo que diga el usuario de los 12 diseños.
-- Publicar la 2.1.0 solo con su sí: subir `check-screen`, PR y merge.
-- Después: ver el personaje en Claude Code, sesión real y medición a ciegas de la 2.1, unificar los tamaños de letra del sitio (15 en la portada), borrar la copia de trabajo y las ramas mergeadas.
+- Ver el personaje dentro de Claude Code en una sesión nueva (Claude no lo vio).
+- 2.1: sesión real y medición a ciegas (etapa 4).
+- Unificar los tamaños de letra de la portada del sitio (usa 15, el estándar pide unos 6).
+- Borrar la copia de trabajo y las ramas ya mergeadas, con el OK del usuario.
 
 ## Blockers
 Ninguno.

@@ -82,3 +82,4 @@ Formato: fecha · decisión · quién (usuario / Claude / acordado) · por qué
 2026-12-27 · la web agrupa las versiones por major: la más nueva abierta, las anteriores plegadas · usuario · la lista era muy larga
 2026-12-27 · antes de publicar la 2.1.0 se prueba el diseño con POS, stock, veterinaria y landing, tres estilos cada una · usuario · quiere ver el nivel antes
 2026-12-27 · la verificación espera a que termine una animación y avisa cuando un texto se sale de su caja · Claude · las 12 pruebas mostraron que se le escapaban
+2026-12-27 · se publica la 2.1.0 con los 12 diseños de prueba aprobados · usuario · le gustaron
