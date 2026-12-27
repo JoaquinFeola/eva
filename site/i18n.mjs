@@ -88,6 +88,9 @@ export const TEXT = {
       latestLink: 'All versions',
 
       changelogHeading: 'Changelog',
+      majorHeading: 'Version {major}',
+      olderOne: '1 earlier release of version {major}',
+      olderMany: '{count} earlier releases of version {major}',
       readmeAt: 'README at this version',
       benchmarksHeading: 'Benchmarks',
       benchmarksLead: 'The latest result of each case, with the version it comes from. The sun marks the cost with EVA and the moon the cost without.',
@@ -209,6 +212,9 @@ export const TEXT = {
       latestLink: 'Todas las versiones',
 
       changelogHeading: 'Cambios',
+      majorHeading: 'Versión {major}',
+      olderOne: '1 entrega anterior de la versión {major}',
+      olderMany: '{count} entregas anteriores de la versión {major}',
       readmeAt: 'README de esta versión (en inglés)',
       benchmarksHeading: 'Mediciones',
       benchmarksLead: 'El último resultado de cada caso, con la versión de la que sale. El sol marca el costo con EVA y la luna, el costo sin EVA.',

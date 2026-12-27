@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { parseFrontmatter, renderMarkdown, renderInline, latestResults, compareVersions, resolveLink, firstLine, fillNote, validateBenchmark, fill, money, difference, slugify, build } from './build.mjs'
+import { parseFrontmatter, renderMarkdown, renderInline, latestResults, compareVersions, resolveLink, firstLine, byMajor, fillNote, validateBenchmark, fill, money, difference, slugify, build } from './build.mjs'
 import { LANGS, TEXT } from './i18n.mjs'
 import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -146,6 +146,13 @@ test('every page has EVA, with all her faces and her script', () => {
     assert.ok(css.includes(`.eva[data-face="${face}"] .${face}`), face)
     assert.ok(js.includes(`'${face}'`), face)
   }
+})
+
+test('versions are grouped by major, with the newest of each apart', () => {
+  const list = ['10.0.0', '2.1.0', '2.0.0', '1.11.0'].map((version) => ({ version }))
+  assert.deepEqual(byMajor(list).map(({ major, latest, older }) => [major, latest.version, older.map((e) => e.version)]), [
+    ['10', '10.0.0', []], ['2', '2.1.0', ['2.0.0']], ['1', '1.11.0', []],
+  ])
 })
 
 test('Spanish changelogs match a version', () => {

@@ -221,6 +221,16 @@ document.querySelectorAll('.install').forEach(function (box) {
 {{entries}}
 </div>
 </div>
+<script>
+// A link to an earlier release opens the group it is in.
+function openTarget() {
+  var target = document.getElementById(decodeURIComponent(location.hash.slice(1)))
+  var group = target && target.closest('details')
+  if (group && !group.open) { group.open = true; target.scrollIntoView() }
+}
+addEventListener('hashchange', openTarget)
+openTarget()
+</script>
 </template>
 
 <template data-name="benchmarks">
