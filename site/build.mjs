@@ -222,6 +222,16 @@ export function loadChangelog(dir) {
   }).sort((a, b) => compareVersions(b.version, a.version))
 }
 
+// [{ major: '2', latest, older }], newest first. The list comes sorted, newest first.
+export function byMajor(entries) {
+  const groups = new Map()
+  for (const e of entries) {
+    const major = e.version.split('.')[0]
+    groups.set(major, [...(groups.get(major) ?? []), e])
+  }
+  return [...groups].map(([major, [latest, ...older]]) => ({ major, latest, older }))
+}
+
 const isNum = (n) => typeof n === 'number' && Number.isFinite(n)
 
 export function validateBenchmark(json) {
@@ -419,19 +429,27 @@ export function build({ repoRoot, outDir, templateFile, cssFile }) {
       ...resumeFact(resume, lang),
       cases: cases(featured, tpls, lang, false),
       evals: put(ui.evalsLine, { total: evals.length, more: evals.filter((c) => c.with.costUsd > c.without.costUsd).length }),
-      latest: entriesOf.slice(0, 3).map((e) => `<li${e.attr}><a href="changelog/#${escapeHtml(e.version)}">${escapeHtml(e.version)} ${escapeHtml(e.title)}</a><p>${renderInline(firstLine(e.body))}</p></li>`).join('\n'),
+      latest: byMajor(entriesOf).slice(0, 3).map(({ latest: e }) => `<li${e.attr}><a href="changelog/#${escapeHtml(e.version)}">${escapeHtml(e.version)} ${escapeHtml(e.title)}</a><p>${renderInline(firstLine(e.body))}</p></li>`).join('\n'),
     }, 'page.html home'))
 
     const headings = []
     const docBody = renderMarkdown(readme, { headings, tableLabel: ui.table })
     add('docs/', ui.docsTitle, ui.docsDescription, fill(tpls.docs, { toc: tocHtml(headings, ui.onThisPage), body: docBody }, 'page.html docs'))
 
-    const entries = entriesOf.map((e) => `<article class="release" id="${escapeHtml(e.version)}"${e.attr}>
-<h2><a href="#${escapeHtml(e.version)}">${escapeHtml(e.version)}</a> <span class="rt">${escapeHtml(e.title)}</span></h2>
+    const release = (e) => `<article class="release" id="${escapeHtml(e.version)}"${e.attr}>
+<h3><a href="#${escapeHtml(e.version)}">${escapeHtml(e.version)}</a> <span class="rt">${escapeHtml(e.title)}</span></h3>
 <p class="quiet"><time datetime="${escapeHtml(e.date)}">${escapeHtml(e.date)}</time> · <a href="${REPO}/blob/v${escapeHtml(e.version)}/README.md">${ui.readmeAt}</a></p>
-${renderMarkdown(e.body, { docDir: 'changelog', idPrefix: e.version, headingOffset: 1, tableLabel: ui.table })}
-</article>`).join('\n')
-    const versionLinks = changelog.map((e) => `<li><a href="#${escapeHtml(e.version)}">${escapeHtml(e.version)}</a></li>`).join('')
+${renderMarkdown(e.body, { docDir: 'changelog', idPrefix: e.version, headingOffset: 2, tableLabel: ui.table })}
+</article>`
+    const majors = byMajor(entriesOf)
+    const entries = majors.map(({ major, latest, older }) => `<section class="major" aria-labelledby="v${major}">
+<h2 id="v${major}">${put(ui.majorHeading, { major })}</h2>
+${release(latest)}
+${older.length === 0 ? '' : `<details class="older"><summary>${put(older.length === 1 ? ui.olderOne : ui.olderMany, { major, count: older.length })}</summary>
+${older.map(release).join('\n')}
+</details>`}
+</section>`).join('\n')
+    const versionLinks = majors.map(({ major, latest: e }) => `<li><a href="#v${major}">${put(ui.majorHeading, { major })}</a> <span class="quiet">${escapeHtml(e.version)}</span></li>`).join('')
     add('changelog/', ui.changelogTitle, ui.changelogDescription, fill(tpls.changelog, { ...ui, versionLinks, entries }, 'page.html changelog'))
 
     add('benchmarks/', ui.benchmarksTitle, ui.benchmarksDescription, fill(tpls.benchmarks, {

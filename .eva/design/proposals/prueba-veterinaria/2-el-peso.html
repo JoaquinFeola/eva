@@ -1,0 +1,39 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Mora · Veterinaria Patas del Sur</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Literata:ital,opsz,wght@0,7..72,400;0,7..72,600;0,7..72,700;1,7..72,400&display=swap">
+<style>
+:root{--cielo:#d5e8f5;--cielo-2:#b9d7ec;--tinta:#12283f;--gris:#40586f;--rojo:#c4281e}
+*{box-sizing:border-box}body{margin:0;background:var(--cielo);color:var(--tinta);font:400 18px/1.45 Literata,Georgia,serif;font-variant-numeric:lining-nums tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:left}:focus-visible{outline:3px solid var(--rojo);outline-offset:3px}
+.todo{min-height:100vh;display:flex;flex-direction:column}
+header{padding:20px 20px 0}header p{margin:0}
+h1{margin:0;font-size:50px;font-weight:700;line-height:1;letter-spacing:-.035em}.motivo{font-size:22px;font-style:italic;margin-top:8px!important}
+.alergia{display:inline-block;margin-top:12px!important;color:var(--rojo);font-weight:700;border:3px solid var(--rojo);padding:4px 12px}
+.curva{position:relative;margin-top:8px}.curva svg{display:block;width:100%;height:auto}
+.curva svg text{font-family:Literata,Georgia,serif;fill:var(--tinta)}
+.linea{stroke-dasharray:1.1;animation:traza .9s ease-out}@keyframes traza{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+.hoy{padding:12px 20px 22px;background:var(--rojo);color:#fff}.hoy b{display:block;font-size:92px;font-weight:700;line-height:.95;letter-spacing:-.05em}.hoy p{margin:14px 0 0;font-size:20px}
+.main{width:100%;min-height:60px;margin-top:16px;background:#fff;color:var(--rojo);font-weight:700;font-size:20px;text-align:center}.main:hover{background:#ffe6e2}
+.hoy{order:1}.visitas{order:2}.agenda{order:3}.visitas{list-style:none;margin:0;padding:8px 20px 12px;background:#fff}.visitas li{padding:14px 0;border-bottom:1px solid var(--cielo-2)}.visitas time{display:block;color:var(--gris);font-size:16px}.visitas strong{font-weight:600}
+.agenda{background:var(--tinta);color:#fff;padding:10px 20px 20px}.agenda button{display:grid;grid-template-columns:62px 1fr;width:100%;min-height:50px;align-items:center;border-bottom:1px solid #33506e}.agenda span{color:#b9d7ec}.agenda button:hover{background:#1e3b58}.agenda .on{font-weight:700}.agenda .on::after{content:"ahora";grid-column:3;color:#ffb3aa}
+@media(min-width:900px){
+ .todo{display:grid;grid-template-columns:230px minmax(0,1fr) 380px;grid-template-rows:auto 1fr auto;height:100vh;min-height:780px}
+ .agenda{grid-row:span 3;order:-1;padding:36px 0 0}.agenda button{padding:0 24px;min-height:62px;font-size:19px}
+ header{padding:36px 40px 0}h1{font-size:104px}.motivo{font-size:30px}.alergia{font-size:22px}
+ .visitas{grid-column:3;grid-row:1/3;padding:32px 36px;overflow:auto}.visitas li{padding:20px 0}
+ .curva{grid-column:2;grid-row:2/4;align-self:end;margin:0}
+ .hoy,.visitas{order:0}.hoy{grid-column:3;grid-row:3;padding:26px 36px 36px}.hoy b{font-size:150px}.main{min-height:70px;font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body><div class="todo">
+<header><h1>Mora</h1><p class="motivo">No come hace dos días</p><p class="alergia">Alérgica a la penicilina</p></header>
+<div class="curva"><svg viewBox="0 0 760 430" role="img" aria-label="Peso de Mora: 26,4 kilos en febrero, 26,1 en junio, 25,8 en septiembre y 23,9 hoy">
+<path d="M0 92C90 92 170 104 250 112S440 126 510 138C590 150 640 320 760 338V430H0z" fill="#b9d7ec"/>
+<path class="linea" pathLength="1" d="M0 92C90 92 170 104 250 112S440 126 510 138C590 150 640 320 760 338" fill="none" stroke="#c4281e" stroke-width="12"/>
+<g fill="#d5e8f5" stroke="#12283f" stroke-width="5"><circle cx="60" cy="93" r="11"/><circle cx="270" cy="114" r="11"/><circle cx="510" cy="138" r="11"/></g>
+<g font-size="30" font-weight="700"><text x="44" y="60">26,4</text><text x="250" y="80">26,1</text><text x="488" y="102">25,8</text></g>
+<g font-size="24"><text x="44" y="140">febrero</text><text x="250" y="162">junio</text><text x="396" y="190">septiembre</text></g></svg></div>
+<ul class="visitas"><li><time>14 de septiembre</time><strong>Vacuna séxtuple.</strong> Come y corre bien.</li><li><time>8 de junio</time><strong>Corte en la pata derecha.</strong> Tres puntos, cicatrizó en diez días.</li><li><time>20 de febrero</time><strong>Primera visita.</strong> Rescatada, con todos sus dientes.</li><li><time>Próxima</time><strong>Antirrábica,</strong> vence el 3 de marzo.</li></ul>
+<section class="hoy"><b>23,9</b><p>kilos hoy. Bajó 1,9 desde septiembre.</p><button class="main">Escribir la consulta</button></section>
+<nav class="agenda" aria-label="Turnos del jueves 12"><button><span>9:00</span>Olivia</button><button><span>9:30</span>Rocco</button><button class="on"><span>10:15</span>Mora</button><button><span>11:15</span>Simón</button><button><span>12:00</span>Canela</button><button><span>16:00</span>Tango</button><button><span>16:30</span>Frida</button></nav>
+</div></body></html>

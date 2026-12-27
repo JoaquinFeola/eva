@@ -171,6 +171,38 @@ export const STACK_IDS = [
   ]),
 ]
 
+// In the order they are offered: the first is the recommended one.
+export const PACKAGE_MANAGERS = ['pnpm', 'npm', 'yarn', 'bun'] as const
+export type PackageManager = (typeof PACKAGE_MANAGERS)[number]
+export const asPackageManager = (value: unknown) => PACKAGE_MANAGERS.find(one => one === value)
+
+export const LOCKFILES: Record<string, PackageManager> = {
+  'pnpm-lock.yaml': 'pnpm',
+  'package-lock.json': 'npm',
+  'npm-shrinkwrap.json': 'npm',
+  'yarn.lock': 'yarn',
+  'bun.lock': 'bun',
+  'bun.lockb': 'bun',
+}
+
+// Stacks that install packages from npm. `web` alone is not one: it can be plain HTML.
+const JS_STACK = ['typescript', 'javascript', 'react', 'next', 'vue', 'svelte', 'angular', 'expo']
+export const usesPackages = (stack: string[]) => stack.some(id => JS_STACK.includes(id))
+
+// The manager a project already uses: what package.json says, then its lockfile, then what the user chose.
+// Lockfiles of two managers say nothing.
+export function packageManagerOf(pkg: string, lockfiles: string[], chosen: unknown): PackageManager | undefined {
+  let field: unknown
+  try {
+    field = (JSON.parse(pkg) as { packageManager?: unknown }).packageManager
+  } catch {
+    field = undefined
+  }
+  const locked = [...new Set(lockfiles.map(name => LOCKFILES[name]))]
+
+  return asPackageManager(typeof field === 'string' ? field.split('@')[0] : undefined) ?? (locked.length === 1 ? locked[0] : undefined) ?? asPackageManager(chosen)
+}
+
 // Dependency names of a package.json text; none when it does not parse.
 function depsOf(text: string): string[] {
   try {

@@ -1,6 +1,6 @@
 # EVA 2.1 · diseño con dirección y memoria
 
-Estado: borrador para discutir (2026-12-25). Nada construido. Pedido del usuario: que las aplicaciones sean realmente lindas y con estándares, que el diseño de cada versión quede guardado, y que EVA haga de intermediaria.
+Estado: en construcción (2026-12-25). Etapa 0 hecha con la landing de EVA; etapas 1 a 3 escritas y probadas con los evals `follows-saved-design`, `draws-before-building`, `builds-chosen-direction`, `adopts-existing-look`, `draws-style-change` y `applies-style-change`; falta una sesión real y la etapa 4. Pedido del usuario: que las aplicaciones sean realmente lindas y con estándares, que el diseño de cada versión quede guardado, y que EVA haga de intermediaria.
 
 ## Por qué hoy no alcanza
 1. **EVA sabe qué evitar, pero no qué buscar.** La skill `design` prohíbe lo genérico y ordena bien la información. Eso da pantallas correctas y sobrias. Casi no habla de composición, imágenes, movimiento ni terminación.
@@ -28,6 +28,7 @@ Los pasos 1 a 3 corren una vez por proyecto, o cuando se pide un cambio de estil
   design.md              el diseño vigente: dirección, valores, componentes, lo que no va
   history.md             una entrada por versión: fecha, qué cambió, por qué, quién lo decidió
   v1/  v2/  ...          capturas de teléfono y escritorio, y el design.md de ese momento
+  proposals/<pantalla>/  las direcciones dibujadas, elegidas o no
 ```
 - Va en git, así viaja con el proyecto y cualquiera ve cómo cambió.
 - Una versión nueva se guarda cuando la persona aprueba un cambio de estilo, no en cada retoque.
@@ -80,9 +81,17 @@ El gusto no se mide con un test de código:
 - **Mirarse a sí mismo**: Claude tiende a aprobar lo que hizo. La crítica pide nombrar los tres puntos más flojos de la captura, no un sí o un no.
 - **Depende de la 2.0**: sin `check_screen` no hay capturas.
 
-## Por decidir
-- Cuántas direcciones: propongo 3 al empezar un proyecto y 2 en un cambio de estilo.
-- Si va dentro de la 2.0 o después. Propongo 2.1: la 2.0 ya está escrita y le falta medirse.
+## Lo que enseñó la prueba con la landing
+- **Elegir mirando funciona**: tres direcciones dibujadas con textos reales alcanzaron para decidir en un mensaje.
+- **El diseño cubre todo lo que se ve del producto.** El sitio cambió y el tema de la app quedó con el estilo viejo; lo notó el usuario. `design.md` dice qué superficies cubre, y un cambio de estilo las revisa todas.
+- **Un pedido de efecto se tiene que notar.** El primer parallax era tan suave que no se veía. Ante un pedido así, buscar una referencia antes de escribir.
+- **Los tamaños intermedios importan.** Un texto quedó tapado en pantallas anchas: mirar solo teléfono y escritorio no lo mostraba.
 
 ## Decidido
 - La persona elige el estilo entre direcciones dibujadas; EVA no decide sola · usuario · 2026-12-25.
+- 3 direcciones al empezar un proyecto y 2 en un cambio de estilo · Claude · 2026-12-25 · tres alcanzaron en la prueba, y en un cambio la actual ya es una opción.
+- Va en la 2.1 y no en la 2.0 · usuario (seguir con la 2.1) / Claude (separarla) · 2026-12-25.
+- La memoria del proyecto solo avisa que hay un diseño guardado; se lee al trabajar en una pantalla · Claude · 2026-12-25 · no suma costo a las sesiones sin interfaz.
+- La elección se pide al cerrar el turno, con enlaces y una pregunta abierta, sin lista de opciones · Claude · 2026-12-25 · hay que abrir los dibujos antes de responder, y así se puede mezclar o escribir otra cosa.
+- EVA pregunta si mira los dibujos en el navegador antes de mostrarlos; por la pantalla pregunta de nuevo después de la elección · usuario · 2026-12-25 · leyendo el código no vio un botón encima de una lista.
+- Si la persona deja el aspecto en manos de Claude, no se dibuja: elige y lo guarda como propuesta · Claude · 2026-12-25.

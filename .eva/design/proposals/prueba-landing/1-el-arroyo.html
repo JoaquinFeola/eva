@@ -1,0 +1,52 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Río Adentro, kayak en el Delta</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Salidas guiadas en kayak por los arroyos del Delta, desde Tigre.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gloock&family=Hanken+Grotesk:wght@400;600;700&display=swap">
+<style>
+:root{--isla:#1f4a34;--isla-2:#2b6143;--rio:#c39a63;--rio-2:#d6b482;--crema:#f6ecd9;--kayak:#ff5a36;--tinta:#142a1f}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:var(--isla);color:var(--crema);font:400 18px/1.55 "Hanken Grotesk","Segoe UI",sans-serif}
+a{color:inherit}:focus-visible{outline:3px solid var(--kayak);outline-offset:4px}
+#mapa{position:absolute;inset:0;width:100%;height:100%;z-index:0}main{position:relative;overflow:hidden}
+#bote{position:absolute;z-index:1;left:0;top:0;width:74px;height:150px;margin:-75px 0 0 -37px;will-change:transform}
+section,header{position:relative;z-index:2;padding:0 20px}
+header{display:flex;justify-content:space-between;align-items:center;height:72px;font-weight:600}header a{display:inline-flex;align-items:center;min-height:44px}
+h1,h2,h3{font-family:Gloock,Georgia,serif;font-weight:400;margin:0;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:62px;line-height:.95}h2{font-size:40px;line-height:1.02}h3{font-size:30px;line-height:1.1}
+.b{width:64%;padding-block:34px}.der{margin-left:auto}.b p{margin:14px 0 0}
+.hero{padding-top:10px;min-height:690px}.hero p{font-size:20px;margin:18px 0 0;max-width:12.5em}
+.boton{display:inline-flex;align-items:center;justify-content:center;min-height:58px;margin-top:22px;padding:0 26px;background:var(--kayak);color:#250a03;font-weight:700;font-size:19px;text-decoration:none}.boton:hover{background:#ff7d5f}
+.precio{font-weight:700;font-size:20px}
+.muelle{background:var(--crema);color:var(--tinta);padding:44px 20px 52px;margin-top:40px}.muelle .boton{background:var(--tinta);color:var(--crema)}.muelle .boton:hover{background:var(--isla-2)}.muelle p{margin:12px 0 0;max-width:34em}
+@media(max-width:899px){header a{background:var(--isla);padding:0 14px;margin-right:-6px;border-radius:22px}}
+@media(min-width:900px){
+ body{font-size:20px}section,header{padding-inline:7vw}header{height:96px}
+ h1{font-size:min(11vw,172px);line-height:.86}h2{font-size:72px}h3{font-size:48px}
+ .hero{min-height:860px;padding-top:12px}.hero p{font-size:25px;max-width:20em}.hero .boton{min-height:72px;font-size:23px;padding:0 38px}
+ .b{width:36%;padding-block:88px}#bote{width:120px;height:244px;margin:-122px 0 0 -60px}
+ .muelle{display:grid;grid-template-columns:1fr auto;align-items:center;padding:84px 7vw}.muelle h2{font-size:96px}
+}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style></head><body><main id="m"><svg id="mapa" aria-hidden="true"></svg>
+<svg id="bote" viewBox="0 0 74 150" aria-hidden="true"><path d="M37 2c14 24 20 48 20 73s-6 49-20 73C23 124 17 100 17 75S23 26 37 2z" fill="#ff5a36"/><path d="M37 2c14 24 20 48 20 73s-6 49-20 73c8-46 8-100 0-146z" fill="#d13c1b"/><path d="M37 18v30M37 104v28" stroke="#ffd2b8" stroke-width="3" stroke-linecap="round"/><ellipse cx="37" cy="78" rx="12" ry="19" fill="#5b1a0b"/><path d="M25 82c0-12 24-12 24 0v8c0 8-24 8-24 0z" fill="#ffc93c"/><path d="M41 73c5 1 8 4 8 9v8c0 4-5 6-10 6z" fill="#dda01c"/><circle cx="37" cy="73" r="8" fill="#6b3a1e"/><path d="M29 71a8 8 0 0 1 16 0z" fill="#fff6e6"/><g class="remo"><path d="M4 62 70 88" stroke="#fff6e6" stroke-width="3.500" stroke-linecap="round"/><path d="M0 54c6-2 12 2 13 9-6 2-12-2-13-9zM74 96c-6 2-12-2-13-9 6-2 12 2 13 9z" fill="#ffc93c"/></g></svg>
+<header><span>Río Adentro</span><a href="#salidas">Salidas</a></header>
+<section class="hero" data-x=".82"><h1>Donde<br>no entra<br>la lancha</h1><p>Salidas guiadas en kayak por los arroyos angostos del Delta. Salimos del Puerto de Frutos, en Tigre.</p><a class="boton" href="#reservar">Reservar un lugar</a></section>
+<section class="b der" id="salidas" data-x=".2"><h3>Amanecer</h3><p>El río quieto y las garzas. Volvés a la hora del desayuno.</p><p class="precio">6:30, tres horas, $38.000</p></section>
+<section class="b" data-x=".8"><h3>Mediodía en la isla</h3><p>Remamos hasta una isla, almorzamos abajo de los ceibos y volvemos con la corriente.</p><p class="precio">11:00, cinco horas, $62.000 con almuerzo</p></section>
+<section class="b der" data-x=".2"><h3>Luna llena</h3><p>Una vez por mes, sin linternas. Alcanza con la luna.</p><p class="precio">20:30, dos horas y media, $45.000</p></section>
+<section class="b" data-x=".8"><h2>Nunca remé</h2><p>La mitad del grupo tampoco. Practicamos quince minutos en el muelle, los kayaks son dobles y estables, y vamos ocho como máximo.</p></section>
+<section class="b der" data-x=".22"><h2>¿Y si llueve?</h2><p>Con lluvia suave salimos igual. Con viento o tormenta te avisamos la noche anterior y elegís otra fecha.</p></section>
+<section class="muelle" id="reservar" data-x=".5"><div><h2>Te esperamos en el muelle</h2><p>Llevá ropa que se pueda mojar. El kayak, el chaleco y la bolsa seca los ponemos nosotros.</p></div><a class="boton" href="#reservar">Elegir fecha</a></section></main>
+<script>
+// El río se dibuja según dónde quedó cada texto: pasa siempre por la orilla de enfrente.
+// Ningún árbol tapa un texto.
+const m=document.getElementById('m'),svg=document.getElementById('mapa'),bote=document.getElementById('bote');let cauce,largo
+function rio(){const W=m.clientWidth,H=m.offsetHeight,an=W<900?W*.2:W*.14,p=[...m.querySelectorAll('[data-x]')].map(s=>[s.dataset.x*W,s.offsetTop+s.offsetHeight/2]);p[0][1]*=.9;if(W<900)p[0][0]=W*.9;const fin=document.getElementById('reservar');p.at(-1)[1]=fin.offsetTop+40
+let d=`M${W*(W<900?1.02:.66)} -60 C${W*.9} ${p[0][1]*.4} ${p[0][0]+W*.06} ${p[0][1]*.6} ${p[0]}`;for(let i=1;i<p.length;i++){const[a,b]=[p[i-1],p[i]],t=(b[1]-a[1])*.52;d+=` C${a[0]} ${a[1]+t} ${b[0]} ${b[1]-t} ${b}`}
+const top=m.getBoundingClientRect().top,textos=[...m.querySelectorAll('h1,h2,h3,p,header a,header span,.boton')].flatMap(e=>{const g=document.createRange();g.selectNodeContents(e);return[...g.getClientRects()].map(c=>[c.left-8,c.top-top-4,c.right+8,c.bottom-top+4])}),tapa=(x,y,R)=>textos.some(([a,b,c,d])=>x+R>a&&x-R*1<c&&y+R*1.2>b&&y-R<d);let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;svg.setAttribute('viewBox',`0 0 ${W} ${H}`)
+svg.innerHTML=`<path d="${d}" fill="none" stroke="#16382a" stroke-width="${an*1.26}"/><path d="${d}" fill="none" stroke="#c39a63" stroke-width="${an}" stroke-linecap="round" id="q"/><path d="${d}" fill="none" stroke="#d6b482" stroke-width="${an*.55}" stroke-linecap="round"/><g id="ar"></g>`
+cauce=document.getElementById('q');largo=cauce.getTotalLength();let g='';const paso=W<900?46:62
+for(let l=0;l<largo;l+=paso)for(const o of[-1,1])for(let k=0;k<2;k++){const a=cauce.getPointAtLength(l),b=cauce.getPointAtLength(l+2),q=Math.atan2(b.y-a.y,b.x-a.x)+o*Math.PI/2,z=an*.6+k*an*.2+r()*an*.1,x=a.x+Math.cos(q)*z,y=a.y+Math.sin(q)*z,R=(W<900?13:25)+r()*(W<900?8:16)
+if(y>fin.offsetTop-30||tapa(x,y,R))continue;const c=[['#2f7a4b','#3f9a5e'],['#3b8a4a','#58ab58'],['#256b47','#358a5a']][r()*3|0];g+=`<circle cx="${x+R*.2}" cy="${y+R*.28}" r="${R}" fill="#12301f"/><circle cx="${x}" cy="${y}" r="${R}" fill="${c[0]}"/><circle cx="${x-R*.24}" cy="${y-R*.26}" r="${R*.6}" fill="${c[1]}"/>`+(r()<.09?`<circle cx="${x-R*.2}" cy="${y-R*.2}" r="${R*.2}" fill="#ff5a36"/><circle cx="${x+R*.3}" cy="${y+R*.1}" r="${R*.16}" fill="#ff5a36"/>`:'')}
+document.getElementById('ar').innerHTML=g;rema()}
+function rema(){const tot=document.documentElement.scrollHeight-innerHeight,y=scrollY+innerHeight*(.52+.2*(scrollY/Math.max(tot,1)));let a=0,b=largo;for(let i=0;i<18;i++){const c=(a+b)/2;cauce.getPointAtLength(c).y<y?a=c:b=c}const p=cauce.getPointAtLength(a),q=cauce.getPointAtLength(Math.min(a+4,largo));bote.style.transform=`translate(${p.x}px,${p.y}px) rotate(${Math.atan2(q.y-p.y,q.x-p.x)*180/Math.PI+90}deg)`}
+addEventListener('scroll',rema,{passive:true});addEventListener('resize',rio);rio();document.fonts.ready.then(rio)
+</script></body></html>

@@ -1,0 +1,46 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Stock · Pinturería Colón</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap">
+<style>
+:root{--papel:#fbfaf7;--tinta:#1c1a17;--gris:#5f5a51;--mal:#c2261c}
+*{box-sizing:border-box}body{margin:0;background:var(--papel);color:var(--tinta);font:400 17px/1.35 "Bricolage Grotesque","Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}:focus-visible{outline:3px solid var(--tinta);outline-offset:3px}
+.todo{min-height:100vh;display:flex;flex-direction:column}
+header{padding:18px 20px 14px;display:grid;gap:14px}header p{margin:0;color:var(--gris);font-size:16px}
+h1{margin:4px 0 0;font-size:38px;line-height:1;font-weight:800;letter-spacing:-.04em}
+.main{min-height:58px;padding:0 24px;background:var(--tinta);color:#fff;font-weight:600;font-size:19px}.main:hover{background:#3b372f}
+.tarros{position:relative;list-style:none;margin:0;padding:0}
+.t{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;min-height:66px;padding:0 20px;overflow:hidden;width:100%;text-align:left;isolation:isolate}
+.t::before{content:"";position:absolute;z-index:-1;inset:0 auto 0 0;width:calc(var(--d)/22*66% + 6px);background:var(--c);border-radius:0 33px 33px 0;transition:width .3s ease-out,height .3s ease-out}
+.t strong{display:block;font-size:19px;font-weight:800;line-height:1.1}.t small{font-size:16px;letter-spacing:0;font-weight:600}.t b{font-size:26px;font-weight:800;letter-spacing:-.03em;justify-self:end}
+.t.claro{color:#fff}.t.corto{color:var(--tinta)}.t .d{color:var(--tinta)}.t.corto .d{color:var(--mal)}
+.t.corto .n{padding-left:calc(var(--d)/22*66vw)}
+.linea{display:none}
+@media(max-width:899px){.t.fuera{color:var(--tinta)!important}.t.fuera .n{padding-left:calc(var(--d)/22*66vw)}}
+@media(min-width:900px){
+ .todo{height:100vh;min-height:760px}
+ header{grid-template-columns:1fr auto;align-items:end;padding:36px 48px 0;position:relative;z-index:2}header p{font-size:18px}h1{font-size:76px}.main{min-height:72px;font-size:22px;padding:0 34px}
+ .tarros{flex:1;display:grid;grid-template-columns:repeat(10,1fr);margin-top:-10px}
+ .tarros li{display:grid}
+ .t{display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;padding:0 12px 20px 16px;overflow:visible}
+ .t::before{inset:auto 0 0 0;width:auto;height:calc(var(--d)*3.35% + 0px);border-radius:0}
+ .t svg{position:absolute;left:0;width:100%;height:46px;bottom:calc(var(--d)*3.35% - 1px);transition:bottom .3s ease-out}
+ .t .d{position:absolute;left:14px;bottom:calc(var(--d)*3.35% + 44px);line-height:.95;transition:bottom .3s ease-out}.t b{font-size:60px;display:block}.t .d small{font-size:18px}
+ .t .n{padding:0!important}.t strong{font-size:20px}.t small{font-size:16px}
+ .t.corto{--b:max(calc(var(--d)*3.35% + 40px),calc(5*3.35% + 14px))}.t.corto .d{color:var(--mal);bottom:var(--b)}.t.corto .n{position:absolute;left:14px;right:6px;bottom:calc(var(--b) + 66px)}
+ .t:hover::before{filter:brightness(1.06)}
+ .linea{display:block;position:absolute;left:0;right:0;bottom:calc(5*3.35%);border-top:3px dashed var(--tinta);z-index:3;pointer-events:none}
+ .linea span{position:absolute;right:16px;bottom:8px;background:var(--papel);padding:4px 10px;font-weight:600}
+}
+@media(max-width:899px){.t svg{display:none}}
+@media(prefers-reduced-motion:reduce){*,*::before{transition:none!important}}
+</style></head><body><div class="todo">
+<header><div><p>Pinturería Colón, lunes 9</p><h1 id="h"></h1></div><button class="main" id="b"></button></header>
+<ul class="tarros" id="l"></ul></div>
+<script>
+const P=[['Enduido','25 kg',0,'#d8cdbb',30],['Membrana','20 kg',1,'#b9482f',30],['Látex blanco','20 l',3,'#dfe3e4',40],['Cinta de papel','24 mm',4,'#e9b44c',120],['Esmalte negro','1 l',7,'#23262b',0],['Lija al agua','grano 220',9,'#4a6f5c',0],['Aguarrás','18 l',13,'#2b7fb8',0],['Barniz marino','4 l',18,'#8a4a1f',0],['Rodillo','22 cm',20,'#c5316b',0],['Fijador','10 l',22,'#59489b',0]]
+let pedido=false;const el=i=>document.getElementById(i),olas=['M0 46V20C14 4 30 6 44 18s34 14 56-4v32z','M0 46V12c20 18 38 16 54 6s32-10 46 6v22z','M0 46V24C20 6 34 24 52 16S84 2 100 18v28z']
+function draw(){el('h').textContent=pedido?'Pedido listo para el sábado':'Cuatro se secan antes del sábado';el('b').textContent=pedido?'Deshacer el pedido':'Pedir los cuatro'
+el('l').innerHTML=P.map(([a,u,d,c,q],i)=>{const corto=!pedido&&d<5,n=pedido&&q?d+10:d;return`<li><div class="t ${n<13?'fuera':''} ${corto||n<5?'corto':['#23262b','#4a6f5c','#2b7fb8','#8a4a1f','#c5316b','#59489b','#b9482f'].includes(c)?'claro':''}" style="--d:${n};--c:${c}">${n?`<svg viewBox="0 0 100 46" preserveAspectRatio="none" aria-hidden="true"><path d="${olas[i%3]}" fill="${c}"/></svg>`:''}<span class="n"><strong>${a}</strong><small>${corto?'pedir '+q:u}</small></span><b class="d">${n===0?'0':n}<small> ${n===1?'día':'días'}</small></b></div></li>`}).join('')+'<li class="linea" aria-hidden="true"><span>Sábado, llega el camión</span></li>'}
+el('b').onclick=()=>{pedido=!pedido;draw()};draw()
+</script></body></html>

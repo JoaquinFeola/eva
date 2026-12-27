@@ -1,0 +1,63 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Caja · Almacén Don Tito</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Grandstander:wght@500;600;700;800&display=swap">
+<style>
+:root{--pared:#5b2333;--pared-2:#6d2c3f;--madera:#e0975a;--canto:#b96c36;--sombra:#431724;--mostrador:#fbe3c6;--tinta:#341019;--crema:#ffe9cf;--menta:#8fd3b6}
+*{box-sizing:border-box}body{margin:0;background:var(--pared);color:var(--crema);font:600 17px/1.3 Grandstander,"Trebuchet MS",sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}:focus-visible{outline:4px solid var(--menta);outline-offset:-2px;border-radius:8px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:14px 18px 0}h1{margin:0;font-size:24px;font-weight:800}
+input{font:inherit;height:48px;width:100%;border:0;border-radius:24px;padding:0 20px;background:var(--pared-2);color:#fff;font-size:17px}input::placeholder{color:#f1c9cf}
+.busca{padding:10px 18px 0}
+.muebles{padding:6px 0 180px}
+.estante{display:grid;grid-template-columns:repeat(3,1fr);padding:14px 10px 0;position:relative;margin-bottom:42px}
+.estante::before{content:"";position:absolute;inset:auto 0 -14px;height:14px;background:var(--madera)}
+.estante::after{content:"";position:absolute;inset:auto 0 -24px;height:10px;background:var(--sombra)}
+.p{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:end;padding:0 2px}
+.p svg{height:106px;width:auto;max-width:100%;display:block;transition:transform .16s ease-out;transform-origin:50% 100%}
+.p:hover svg{transform:translateY(-8px) rotate(-3deg)}.p:active svg{transform:scale(.94)}
+.p em{position:absolute;z-index:1;top:100%;margin-top:-5px;font-style:normal;font-weight:700;font-size:16px;line-height:1;background:#fff;color:var(--tinta);padding:6px 9px 4px;border-radius:3px;white-space:nowrap}
+.p span{font-size:16px;margin-bottom:4px}
+.mostrador{position:fixed;z-index:2;inset:auto 0 0;background:var(--mostrador);color:var(--tinta);border-top:12px solid var(--madera);padding:0 18px 16px}
+.encima{display:flex;align-items:end;gap:4px;height:62px;margin-top:-34px;overflow:hidden}.encima button{flex:none;min-width:44px;height:62px;display:flex;align-items:end;justify-content:center}.encima svg{height:56px;width:auto;display:block}
+.encima button:last-child.cae svg{animation:cae .3s ease-in}@keyframes cae{from{transform:translateY(-70px) rotate(14deg)}80%{transform:translateY(0) scale(1.05,.9)}}
+.pie{display:flex;justify-content:space-between;align-items:end;margin-top:8px}.pie p{margin:0}.pie b{display:block;font-size:48px;font-weight:800;line-height:.95;letter-spacing:-.03em}
+.pagos{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:10px}.pagos button{min-height:58px;border-radius:14px;background:#f1c995;font-weight:700;font-size:18px}.pagos .main{background:#1f6b53;color:#fff}.pagos button:hover{filter:brightness(1.07)}
+@media(min-width:900px){
+ header{padding:22px 48px 0}h1{font-size:32px}.busca{position:absolute;top:18px;left:50%;translate:-50%;width:420px;padding:0}
+ .muebles{padding:26px 0 170px}.estante{grid-template-columns:repeat(6,1fr);padding:30px 40px 0;margin-bottom:58px}
+ .p svg{height:min(210px,22vh)}.p span{font-size:20px;margin-bottom:8px}.p em{font-size:22px;padding:9px 14px 6px;margin-top:-8px}
+ .estante::before{height:18px;bottom:-18px}.estante::after{height:14px;bottom:-32px}
+ .mostrador{display:grid;grid-template-columns:1fr auto 330px;gap:0 36px;align-items:end;padding:0 48px 28px;border-top-width:18px;min-height:196px}
+ .encima{height:170px;margin-top:-70px;gap:4px;align-self:end}.encima button{height:170px}.encima svg{height:112px}
+ .pie{display:block;margin:0;text-align:right}.pie b{font-size:80px}.pie p{font-size:20px}
+ .pagos{margin:0;grid-template-columns:1fr 1fr}.pagos .main{grid-column:span 2;min-height:72px;font-size:24px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header><h1>Don Tito</h1><span>Caja 1, Marta</span></header>
+<div class="busca"><input aria-label="Buscar o escanear" placeholder="Buscar o escanear"></div>
+<main class="muebles" id="m"></main>
+<section class="mostrador" aria-label="Venta"><div class="encima" id="e"></div>
+<div class="pie" role="status"><p id="n"></p><b id="t"></b></div>
+<div class="pagos"><button class="main">Efectivo</button><button>QR</button><button>Débito</button></div></section>
+<script>
+// Luz desde la izquierda: cada forma tiene su tono y una sombra a la derecha.
+const D={
+pan:['0 0 120 100','<path d="M6 74C2 42 26 26 60 26s58 16 54 48c-1 14-10 18-54 18S7 88 6 74z" fill="#d98a3d"/><path d="M78 27c24 4 39 19 36 47-1 14-10 18-54 18 34-8 38-38 18-65z" fill="#b96a27"/><path d="M30 40c6 4 9 11 9 20M52 34c7 5 10 13 10 23M75 35c6 5 9 12 9 21" stroke="#ffd79a" stroke-width="7" stroke-linecap="round" fill="none"/>'],
+leche:['0 0 74 130','<path d="M10 40 22 18h32l12 22v90H10z" fill="#f7f9ff"/><path d="M48 18h6l12 22v90H48z" fill="#cfd9ee"/><path d="M20 6h36v13H20z" fill="#3f7fd0"/><path d="M10 72c14-12 24 8 38 0v44H10z" fill="#3f7fd0"/><path d="M48 72c8-5 12-4 18 0v44H48z" fill="#2c61a6"/>'],
+huevos:['0 0 140 92','<g fill="#f3c9a0"><ellipse cx="28" cy="38" rx="17" ry="22"/><ellipse cx="70" cy="38" rx="17" ry="22"/><ellipse cx="112" cy="38" rx="17" ry="22"/></g><g fill="#fff" opacity=".55"><ellipse cx="22" cy="29" rx="4" ry="7"/><ellipse cx="64" cy="29" rx="4" ry="7"/><ellipse cx="106" cy="29" rx="4" ry="7"/></g><path d="M2 46c10 12 40 12 47 0 8 12 34 12 42 0 8 12 38 12 47 0l-8 46H10z" fill="#8d97a8"/><path d="M102 53c14 4 28 2 36-7l-8 46H92z" fill="#6d7788"/>'],
+queso:['0 0 130 96','<path d="M4 50 92 8c20 4 32 20 34 42z" fill="#ffe08a"/><path d="M4 50h122v42H4z" fill="#f6bd3c"/><path d="M92 50h34v42H92z" fill="#db9a22"/><circle cx="36" cy="70" r="9" fill="#db9a22"/><circle cx="68" cy="78" r="6" fill="#db9a22"/><circle cx="74" cy="60" r="5" fill="#db9a22"/><ellipse cx="86" cy="32" rx="10" ry="5" fill="#f6bd3c"/>'],
+gaseosa:['0 0 56 140','<path d="M20 12h16v16c0 12 14 16 14 34v66c0 8-4 12-10 12H16c-6 0-10-4-10-12V62c0-18 14-22 14-34z" fill="#5a2a1c"/><path d="M36 28c0 12 14 16 14 34v66c0 8-4 12-10 12h-6c8-40 4-80 2-112z" fill="#3b170e"/><path d="M6 68h44v36H6z" fill="#e23b35"/><path d="M38 68h12v36H37z" fill="#b22420"/><path d="M12 92c10-14 20 4 32-10" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round"/><path d="M18 2h20v12H18z" fill="#e23b35"/><path d="M13 58c1-8 5-13 9-18" stroke="#a66a55" stroke-width="4" stroke-linecap="round" fill="none"/>'],
+yerba:['0 0 84 126','<path d="M8 16 14 4h56l6 12v110H8z" fill="#2f8a53"/><path d="M60 4h10l6 12v110H58z" fill="#1f6b3e"/><path d="M8 16h68v6H8z" fill="#f4d35e"/><circle cx="38" cy="66" r="22" fill="#f4d35e"/><path d="M38 82c-12-8-12-22 0-32 12 10 12 24 0 32z" fill="#2f8a53"/><path d="M38 54v30" stroke="#f4d35e" stroke-width="3"/><path d="M20 102h38v7H20z" fill="#d7f0d0"/>'],
+azucar:['0 0 84 112','<path d="M10 14c18-8 46-8 64 0l4 98H6z" fill="#fff"/><path d="M58 9c6 1 12 3 16 5l4 98H56z" fill="#d6dbe8"/><path d="M8 44h67l2 40H7z" fill="#ef6f9a"/><path d="M57 44h18l2 40H57z" fill="#cc4c78"/><path d="M20 58h26M20 70h18" stroke="#fff" stroke-width="6" stroke-linecap="round"/>'],
+aceite:['0 0 58 140','<path d="M21 14h16v14l13 22v78c0 8-3 12-9 12H17c-6 0-9-4-9-12V50l13-22z" fill="#f2c02f"/><path d="M37 28l13 22v78c0 8-3 12-9 12h-7c6-30 5-70 3-112z" fill="#cf9615"/><path d="M8 70h42v38H8z" fill="#fff3c9"/><path d="M29 76c9 10 9 18 0 26-9-8-9-16 0-26z" fill="#6f8f2b"/><path d="M19 2h20v13H19z" fill="#3a7d44"/>'],
+tomate:['0 0 84 104','<path d="M6 12v80c0 14 72 14 72 0V12z" fill="#e5463a"/><path d="M56 14v88c14-1 22-5 22-10V12z" fill="#b92d24"/><ellipse cx="42" cy="12" rx="36" ry="9" fill="#dfe3ea"/><ellipse cx="42" cy="12" rx="28" ry="5" fill="#a9b1bf"/><circle cx="36" cy="58" r="17" fill="#ffd9b8"/><circle cx="36" cy="60" r="12" fill="#e5463a"/><path d="M28 50l8 5 8-5-3 8H31z" fill="#3a7d44"/>'],
+cafe:['0 0 80 112','<path d="M10 20c0-8 60-8 60 0v84c0 8-60 8-60 0z" fill="#3f6fae"/><path d="M52 15c12 1 18 3 18 5v84c0 3-8 5-18 6z" fill="#2c5186"/><path d="M8 8h64v14H8z" fill="#f4d35e"/><path d="M52 8h20v14H52z" fill="#cda92f"/><ellipse cx="34" cy="64" rx="13" ry="18" transform="rotate(28 34 64)" fill="#5a2a1c"/><path d="M41 50c-10 8-4 18-15 28" stroke="#c98b5e" stroke-width="3.500" fill="none"/>'],
+jabon:['0 0 120 84','<path d="M10 40h100v40H10z" fill="#7ccfc0"/><path d="M84 40h26v40H84z" fill="#4fa596"/><path d="M18 12h84v30H18z" fill="#f7a6bd"/><path d="M80 12h22v30H80z" fill="#d97f99"/><path d="M26 27h36M22 60h44" stroke="#fff" stroke-width="7" stroke-linecap="round"/>'],
+manzana:['0 0 120 100','<path d="M34 34C10 26 2 48 8 70c6 24 20 26 30 21 10 5 24 3 30-21 6-22-6-44-34-36z" fill="#d93a3a"/><path d="M84 40c-20-7-32 8-27 30 5 24 18 27 27 22 9 5 24 2 29-22 5-21-8-38-29-30z" fill="#e8574a"/><path d="M97 37c13 3 20 15 16 33-5 24-20 27-29 22 18-8 22-32 13-55z" fill="#bb2c2f"/><path d="M36 34c0-10 4-18 10-24M84 40c0-8 3-14 7-18" stroke="#6b3a1e" stroke-width="5" stroke-linecap="round" fill="none"/><path d="M46 20c10-10 20-8 24-4-6 8-16 9-24 4z" fill="#5da04a"/><path d="M16 56c1-6 4-10 9-11" stroke="#ff9b8d" stroke-width="5" stroke-linecap="round" fill="none"/>']}
+const P=[['Pan','pan',1600],['Leche','leche',1900],['Huevos','huevos',3900],['Queso','queso',3430],['Gaseosa','gaseosa',3200],['Yerba','yerba',5200],['Azúcar','azucar',1450],['Aceite','aceite',3100],['Tomate','tomate',1250],['Café','cafe',6800],['Jabón','jabon',2700],['Manzana','manzana',2400]]
+const v=[5,3,0,4,4,2],$=n=>'$'+n.toLocaleString('es-AR'),el=i=>document.getElementById(i),dib=k=>`<svg viewBox="${D[k][0]}" aria-hidden="true">${D[k][1]}</svg>`
+const w=innerWidth<900?3:6;let h='';for(let i=0;i<12;i+=w)h+=`<div class="estante">${P.slice(i,i+w).map((p,j)=>`<button class="p" data-i="${i+j}"><span>${p[0]}</span>${dib(p[1])}<em>${$(p[2])}</em></button>`).join('')}</div>`;el('m').innerHTML=h
+function draw(cae){el('e').innerHTML=v.map((i,k)=>`<button class="${cae?'cae':''}" data-k="${k}" aria-label="Sacar ${P[i][0]}">${dib(P[i][1])}</button>`).join('');el('n').textContent=v.length+' en el mostrador';el('t').textContent=$(v.reduce((s,i)=>s+P[i][2],0));el('e').scrollLeft=9999}
+el('m').onclick=e=>{const b=e.target.closest('button');if(b){v.push(+b.dataset.i);draw(true)}};el('e').onclick=e=>{const b=e.target.closest('button');if(b){v.splice(b.dataset.k,1);draw()}};draw()
+</script></body></html>

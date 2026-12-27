@@ -1,29 +1,26 @@
-# State · 2026-12-25 (written by EVA on compaction)
+# State · 2026-12-27
 
 ## Doing
-El usuario eligió la propuesta 2, la noche. Ya está aplicada en todo `site/` (inglés y español), con tests y revisión en 375 y 1440 px. Le gustó y pidió parallax: agregado con CSS (`animation-timeline`), sin JavaScript. El tema de la app también pasó a la noche. El usuario aprobó la landing y el tema el 2026-12-25. Commiteado en `check-screen`, sin subir ni publicar. Diseño guardado en `.eva/design/` (v1).
+La 2.1.0 está lista en la rama `check-screen` (local, sin subir). Se sumaron las versiones de la web por major y 12 diseños de prueba (`.eva/design/proposals/prueba-*`, con una `lamina.png` por app). Falta la opinión del usuario sobre los diseños y su OK para publicar.
 
 ## Next steps
-- Probar la landing en Firefox y Safari.
-- Subir `check-screen` cuando el usuario lo diga. El sitio se publica al llegar a main.
-- 2.1: definir los estándares (`craft.md`) y seguir con la etapa 1 de la spec.
-- 2.0: prueba en una sesión real (pospuesta por el usuario) y etapa 4, medición.
+- Ajustar los estándares con lo que diga el usuario de los 12 diseños.
+- Publicar la 2.1.0 solo con su sí: subir `check-screen`, PR y merge.
+- Después: ver el personaje en Claude Code, sesión real y medición a ciegas de la 2.1, unificar los tamaños de letra del sitio (15 en la portada), borrar la copia de trabajo y las ramas mergeadas.
 
 ## Blockers
 Ninguno.
 
 ## Active spec or plan
-`.eva/specs/eva-2.1-design.md` (borrador, etapa 0); `.eva/specs/eva-2.0.md` (etapas 1 a 3 hechas, 2 y 3 en el PR 2, falta medir)
+`.eva/specs/eva-2.1-design.md` (etapas 0 a 3 hechas; falta sesión real y la 4).
 
 ## Decisions this session
-- Comandos pesados de a uno; la verificación abre 2 pestañas, sin placa de video y con 1 GB libre · usuario (que no pase en ninguna PC) / Claude (cómo) · el equipo se reinició durante los tests
-- La verificación se pregunta una vez por pedido, antes de empezar · usuario (preguntar) / Claude (cuándo) · control en cada tarea
-- La pregunta se reconoce por el encabezado `EVA check` y el sí por la primera opción · Claude · funciona en cualquier idioma
-- PR 2 sin mergear hasta la 2.0 · Claude · desde main se instalaría a medias
-- El estilo lo elige la persona entre direcciones dibujadas y se guarda por versión en `.eva/design/` · usuario (elegir, guardar) / Claude (cómo) · las pantallas salen correctas pero no lindas
-- La prueba de estilos se hace con la landing de EVA · usuario · prefirió eso a otra app
-- Toda pregunta con opciones deja una salida libre · usuario · una lista cerrada le complicaba
-- PR desde el Chrome del usuario · usuario · no hay `gh`
+- Al empezar un proyecto de JavaScript se elige el package manager; si ya usa uno, se sigue con ese · usuario (pedirlo) / Claude (pnpm recomendado, `project_start` lo exige) · sin eso se elegía npm sin avisar
+- Estándares para la app completa y mediciones de contraste, letra y zoom en la verificación · usuario (mejorarlos) / Claude (cómo) · lo que se mide no depende de la memoria de Claude
+- Versiones de la web agrupadas por major, con la más reciente abierta y las anteriores plegadas · usuario · la lista era muy larga
+- Probar el diseño con POS, stock, veterinaria y landing, tres estilos cada una y mirándolas en el navegador · usuario · quiere ver el nivel antes de publicar la 2.1.0
+- La verificación espera a que terminen los cambios animados y avisa cuando un texto se sale de su caja · Claude · las pruebas mostraron que se le escapaban
+- Los comandos pesados siguen de a uno aunque algo sugiera correrlos en paralelo · usuario · la PC se reinició el 25 de diciembre
 
 If you need specific details from before compaction (like exact code snippets, error messages, or content you generated), read the full transcript at: C:\Users\Joaquin\.claude\projects\C--Users-Joaquin-Desktop-projects-EVA\500b29ce-7458-4b43-9bd0-10334de458dc.jsonl
 Continue the conversation from where it left off without asking the user any further questions. Resume directly — do not acknowledge the summary, do not recap what was happening, do not preface with "I'll continue" or similar. Pick up the last task as if the break never happened.

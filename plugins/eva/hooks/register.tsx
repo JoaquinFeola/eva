@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, SessionMeasureInput } from 'claude-code'
 
-import type { Meters } from '../types'
+import type { Meters, Mood } from '../types'
 import {
   DEFAULT_CLOUDFLARE_MODEL,
   IMAGE_PROVIDERS,
@@ -28,27 +28,33 @@ import {
   REFERENCE_MAX_BYTES,
   REFERENCE_PROVIDERS,
 } from './bridges'
+import { MOOD_TEXT, character } from './character'
 import type { ImageProvider, Reference } from './bridges'
 import { LOOK, LOOK_PLAIN, LOOK_PROBLEMS, SCENE } from './look'
 import { CHECK_HEADER, CHECK_NOTICE, checkAnswer, isCheckOwed, isScreenFile, newWatch, parseScreenAnswer, screenReport } from './screen'
 import {
   CATALOG,
   CATALOG_PLUGINS,
+  LOCKFILES,
   MARKERS,
   MARKETPLACE,
   MCP_NAMES,
+  PACKAGE_MANAGERS,
   STACK_IDS,
+  asPackageManager,
   detectStack,
   extMarker,
   mcpServer,
   missingMcps,
   missingPlugins,
+  packageManagerOf,
   suggestedMcps,
   suggestedPlugins,
+  usesPackages,
   workspacePatterns,
 } from './stack'
 
-export { CATALOG, STACK_IDS, detectStack, missingMcps, missingPlugins, parseCloudflare, parseCloudflareAccounts, parseGemini, parseWranglerToken, cloudflareAccountsConfig, splitNeurons, usageLine, cloudflareCurlConfig }
+export { CATALOG, STACK_IDS, detectStack, missingMcps, missingPlugins, packageManagerOf, parseCloudflare, parseCloudflareAccounts, parseGemini, parseWranglerToken, cloudflareAccountsConfig, splitNeurons, usageLine, cloudflareCurlConfig }
 
 // Project memory, relative to the session folder.
 const DIR = '.eva'
@@ -57,6 +63,7 @@ const DECISIONS = `${DIR}/decisions.md`
 const GLOSSARY = `${DIR}/glossary.md`
 const CHECKPOINT = `${DIR}/checkpoint.json`
 const SPECS = `${DIR}/specs`
+const DESIGN = `${DIR}/design/design.md`
 const LOCAL = `${DIR}/local.json`
 const EVA_JSON = 'eva.json'
 const IGNORED = ['checkpoint.json', 'local.json']
@@ -80,7 +87,7 @@ const ARCHITECTURE: Record<(typeof SCALES)[number], string> = {
   growing: 'Split modules when it hurts, not before. Measure before optimizing.',
 }
 const NEW_PROJECT = `## New project
-This folder is not a project. If the user wants to start something new here: one AskUserQuestion call for what they are building and for whom, the stack if they have not said it, the scale (prototype / small / growing) and the context limit (350k recommended, 200k minimum). Then call \`mcp__eva__${START_TOOL}\` (load it with ToolSearch if needed). Otherwise ignore this.`
+This folder is not a project. If the user wants to start something new here: one AskUserQuestion call for what they are building and for whom, the stack if they have not said it, the scale (prototype / small / growing) and the context limit (350k recommended, 200k minimum). If the stack is JavaScript or TypeScript with packages, also ask which package manager, even if you proposed the stack: ${PACKAGE_MANAGERS.join(' / ')}, the first recommended; in a second call when the first already has 4 questions. Then call \`mcp__eva__${START_TOOL}\` (load it with ToolSearch if needed). Otherwise ignore this.`
 const STATE_MAX_CHARS = 4_000
 const GLOSSARY_MAX_CHARS = 3_000
 const REQUESTS_KEPT = 6
@@ -115,12 +122,13 @@ This is the user's computer and they are using it: run heavy commands (test suit
 Before planning a feature or a new project, load the eva:product skill; before UI work, eva:design; before user-facing text, eva:copy.
 
 ## Screen check
-When a request will create or visibly change a web screen, ask once, before starting, whether to check it when it is done: an AskUserQuestion question with the header \`${CHECK_HEADER}\` exactly, yes as the first option and no as the second, in the same call as any other question you have. The answer holds for that request, not for later ones. Do not ask when the request already says to check it or not to, when nothing visible changes (backend, tests, docs), for a wording tweak, or when nobody can answer.
+When a request will create or visibly change a web screen, ask once, before starting, whether to check it when it is done: an AskUserQuestion question with the header \`${CHECK_HEADER}\` exactly, yes as the first option and no as the second, in the same call as any other question you have. The answer holds for that request, not for later ones. Do not ask when the request already says to check it or not to, when nothing visible changes (backend, tests, docs), for a wording tweak, or when nobody can answer. When the request starts with drawn directions, the question is whether to look at the drawings before showing them; ask again about the screen once the user has chosen.
 If it is wanted: when the screen is done, start the app and call \`mcp__eva__${SCREEN_TOOL}\` (load it with ToolSearch if needed) with the states the screen has and its main action. Fix what fails and check again, 2 rounds at most. Your last message says in one line what was checked, and what was not and why. Never say a screen was checked if the tool did not run.
 
 ## Memory (${DIR}/)
 - \`${GLOSSARY}\`: use the terms exactly. A new product term: add it.
 - \`${DECISIONS}\`: one line per decision, \`YYYY-MM-DD · decision · who (user / Claude / agreed) · why\`.
+- \`${DESIGN}\`: the project's saved design, when it has one. Read it before any interface work and build with it. eva:design says how to write it and when to save a version. Without one, load eva:design before adding or reworking a screen: in a project that already has screens, write the file from them in the same task, in the format of its \`references/saved.md\` and with \`Status: proposed\` as the first line, and ask the user to confirm it in your last message; in one with none, the first screen starts with drawn directions the user chooses from.
 - \`${STATE}\`: where the work stands. Update it when a step closes or the direction changes (sections Doing, Next steps, Blockers). It is what makes /clear safe.
 - \`${CHECKPOINT}\`: EVA writes it on every turn. Do not edit it.`
 
@@ -138,8 +146,10 @@ Return only what answers the question: findings with file:line and quotes of a f
 
 const IMPLEMENTER_PROMPT = `You are EVA's implementer. You carry out a spec or plan the orchestrator wrote.
 - Follow the spec to the letter: files, contracts and glossary names (.eva/glossary.md). Do not redesign.
+- Before writing interface code, read .eva/design/design.md if it exists and use its values and pieces.
 - If the spec is ambiguous or contradicts the code, stop and return the concrete question instead of guessing.
 - Code without "just in case" abstractions, comments that restate the code, or empty layers.
+- In a JavaScript project install and run scripts with its package manager (eva.json or the lockfile), never another one.
 - When done, verify (tests, build, or whatever the definition of done says). Run heavy commands one at a time, never in parallel, and stop what you started: the user is using this computer.
 Final answer, at most 12 lines: files touched, verification result, what is left.`
 
@@ -235,6 +245,22 @@ export const statusLine = (m: Meters, now: number) => {
 type Dollar = EngineInterface
 
 const meters = atom({ plugin: 'eva', key: 'meters' } as const, null)
+const mood = atom({ plugin: 'eva', key: 'mood' } as const, 'waiting')
+
+// How long the character stays happy after an answer.
+const DONE_MS = 8_000
+let doneTimer: { cancel: () => void } | undefined
+
+async function setMood($: Dollar, next: Mood) {
+  doneTimer?.cancel()
+  doneTimer = undefined
+  if ((await read($, mood)) !== next) {
+    await update($, mood, () => next)
+  }
+  if (next === 'done') {
+    doneTimer = $.clock.after(DONE_MS, () => setMood($, 'waiting'))
+  }
+}
 
 // Module state: it resets on reload, so it is rehydrated from the file.
 let checkpoint = emptyCheckpoint()
@@ -515,6 +541,14 @@ async function readStack($: Dollar): Promise<string[]> {
   return [...new Set([...declared, ...detectStack(files, members)])]
 }
 
+// The package manager of a JavaScript project, or undefined when nothing says it.
+async function readPackageManager($: Dollar) {
+  const names = Object.keys(LOCKFILES)
+  const found = await Promise.all(names.map(name => exists($, name)))
+
+  return packageManagerOf(await readIf($, 'package.json'), names.filter((_, index) => found[index]), (await readJson($, EVA_JSON))?.packageManager)
+}
+
 // Names of the servers in .mcp.json.
 async function mcpPresent($: Dollar): Promise<string[]> {
   const servers = (await readJson($, MCP_JSON))?.mcpServers
@@ -538,12 +572,14 @@ async function enabledPlugins($: Dollar): Promise<string[]> {
 // What the project still needs: eva.json, a context limit, plugins.
 async function pendingSetup($: Dollar) {
   const stack = await readStack($)
-  const [local, enabled, hasLimit, hasConfig, mcps] = await Promise.all([
+  const [local, enabled, hasLimit, hasConfig, mcps, hasPackages, manager] = await Promise.all([
     readLocal($),
     enabledPlugins($),
     projectLimit($),
     exists($, EVA_JSON),
     mcpPresent($),
+    exists($, 'package.json'),
+    readPackageManager($),
   ])
 
   return {
@@ -553,6 +589,9 @@ async function pendingSetup($: Dollar) {
     mcps,
     needsScale: !hasConfig,
     needsLimit: hasLimit === undefined,
+    // Only with the first setup: later, the project already works with one.
+    needsManager: !hasConfig && hasPackages && manager === undefined,
+    manager,
     missing: [...missingPlugins(stack, enabled, local.rejected), ...missingMcps(stack, mcps, local.rejected)],
   }
 }
@@ -573,10 +612,13 @@ async function setupQuestion($: Dollar) {
   if (pending.needsLimit) {
     asks.push('context limit: 350k (recommended), 200k (minimum, cheaper per message) or another value of at least 200k')
   }
+  if (pending.needsManager) {
+    asks.push(`package manager: ${PACKAGE_MANAGERS.join(' / ')} (the first recommended)`)
+  }
   // AskUserQuestion takes 2 to 4 options a question and 4 questions a call: at most two
-  // balanced plugin questions, and a lone plugin becomes a yes/no question.
+  // balanced plugin questions, one if the package manager is asked too (the rest wait for the next session), and a lone plugin becomes a yes/no question.
   const label = (name: string) => (MCP_NAMES.includes(name) ? `${name} (MCP server)` : name)
-  const offered = pending.missing.slice(0, 8)
+  const offered = pending.missing.slice(0, pending.needsManager ? 4 : 8)
   const groups = Math.ceil(offered.length / 4)
   const size = Math.ceil(offered.length / Math.max(groups, 1))
   for (let start = 0; start < offered.length; start += size) {
@@ -596,7 +638,7 @@ Then call \`mcp__eva__${SETUP_TOOL}\` (load it with ToolSearch if needed) with w
 If there is no AGENTS.md at the project root, offer to create it (at most 30 lines: stack, commands, conventions) and a CLAUDE.md that imports it with \`@AGENTS.md\`. If there is no README.md, or it does not say what the project is and how to run it, offer to write it too. You write those files, the tool does not.`
 }
 
-type SetupInput = { scale?: unknown; limit?: unknown; install?: unknown; reject?: unknown }
+type SetupInput = { scale?: unknown; packageManager?: unknown; limit?: unknown; install?: unknown; reject?: unknown }
 
 // Applies what the user chose: eva.json, the limit, plugin installs (this project only), local.json.
 async function setupProject($: Dollar, input: SetupInput): Promise<{ text: string } | { deny: string }> {
@@ -605,6 +647,10 @@ async function setupProject($: Dollar, input: SetupInput): Promise<{ text: strin
   const scale = input.scale
   if (scale !== undefined && !SCALES.some(one => one === scale)) {
     return { deny: `Scale must be one of: ${SCALES.join(', ')}.` }
+  }
+  const packageManager = asPackageManager(input.packageManager)
+  if (input.packageManager !== undefined && packageManager === undefined) {
+    return { deny: `The package manager must be one of: ${PACKAGE_MANAGERS.join(', ')}.` }
   }
   const unknown = install.filter(name => !INSTALLABLE.includes(name))
   if (unknown.length > 0) {
@@ -624,13 +670,17 @@ async function setupProject($: Dollar, input: SetupInput): Promise<{ text: strin
     await write($, EVA_JSON, `${JSON.stringify({ version: 1, ...(await readJson($, EVA_JSON)), scale, stack: await readStack($) }, null, 2)}\n`)
     done.push(`Scale ${String(scale)} saved to ${EVA_JSON}.`)
   }
+  if (packageManager !== undefined) {
+    await write($, EVA_JSON, `${JSON.stringify({ version: 1, ...(await readJson($, EVA_JSON)), packageManager }, null, 2)}\n`)
+    done.push(`Package manager ${packageManager} saved to ${EVA_JSON}. Use it for every install and script.`)
+  }
 
   done.push(...(await applyChoices($, install, reject)))
 
   return { text: done.length > 0 ? done.join('\n') : 'Nothing to change.' }
 }
 
-type StartInput = { name?: unknown; vision?: unknown; stack?: unknown; scale?: unknown; limit?: unknown; install?: unknown; reject?: unknown }
+type StartInput = { name?: unknown; vision?: unknown; stack?: unknown; packageManager?: unknown; scale?: unknown; limit?: unknown; install?: unknown; reject?: unknown }
 
 // Creates a new project's files in an empty folder. Validates everything before writing.
 async function startProject($: Dollar, input: StartInput): Promise<{ text: string } | { deny: string }> {
@@ -648,6 +698,10 @@ async function startProject($: Dollar, input: StartInput): Promise<{ text: strin
   const badStack = stack.filter(id => !STACK_IDS.includes(id))
   if (badStack.length > 0) {
     return { deny: `Unknown stack ids: ${badStack.join(', ')}.` }
+  }
+  const packageManager = asPackageManager(input.packageManager)
+  if (packageManager === undefined && (usesPackages(stack) || input.packageManager !== undefined)) {
+    return { deny: `This stack needs a package manager: ${PACKAGE_MANAGERS.join(', ')}. Ask the user which one if they have not said it, then call this again with packageManager.` }
   }
   if (scale === undefined) {
     return { deny: `Scale must be one of: ${SCALES.join(', ')}.` }
@@ -669,12 +723,13 @@ async function startProject($: Dollar, input: StartInput): Promise<{ text: strin
 
   const date = new Date(await $.clock.now()).toISOString().slice(0, 10)
   const ids = stack.length > 0 ? stack.join(', ') : 'none'
+  const withManager = packageManager === undefined ? '' : `, packages with ${packageManager}`
   const files: Array<[path: string, text: string]> = [
-    [EVA_JSON, `${JSON.stringify({ version: 1, scale, stack }, null, 2)}\n`],
+    [EVA_JSON, `${JSON.stringify({ version: 1, scale, stack, packageManager }, null, 2)}\n`],
     [STATE, `# State\n\n## Doing\nProject started: ${name}.\n\n## Next steps\n- Write README.md, AGENTS.md and CLAUDE.md.\n- Write the first spec in .eva/specs/ with the user.\n\n## Blockers\nNone.\n`],
     [GLOSSARY, '# Glossary\n\n| Term | Meaning | Avoid |\n| --- | --- | --- |\n'],
-    [DECISIONS, `# Decisions\n\n- ${date} · Started ${name}: stack ${ids}, scale ${scale} · user · ${cut(vision.replace(/\s+/g, ' '), 120)}\n`],
-    [`${SPECS}/vision.md`, `# ${name}\n\n## For whom and why\n${vision}\n\n## Scale\n${scale}. ${ARCHITECTURE[scale]}\n\n## Stack\n${ids}\n`],
+    [DECISIONS, `# Decisions\n\n- ${date} · Started ${name}: stack ${ids}${withManager}, scale ${scale} · user · ${cut(vision.replace(/\s+/g, ' '), 120)}\n`],
+    [`${SPECS}/vision.md`, `# ${name}\n\n## For whom and why\n${vision}\n\n## Scale\n${scale}. ${ARCHITECTURE[scale]}\n\n## Stack\n${ids}${withManager}\n`],
   ]
   const done = [limit.text]
   for (const [path, text] of files) {
@@ -687,6 +742,9 @@ async function startProject($: Dollar, input: StartInput): Promise<{ text: strin
   projectFlag = undefined
 
   done.push(...(await applyChoices($, install, strings(input.reject))))
+  if (packageManager !== undefined) {
+    done.push(`Use ${packageManager} to create the project and for every install and script, and commit its lockfile only. If it is not installed, tell the user how to install it and ask before doing it.`)
+  }
   done.push('Next: write README.md (what it is, for whom, how to run it; only what is true today), AGENTS.md (stack, commands, conventions, at most 30 lines) and a CLAUDE.md with `@AGENTS.md`, then the first spec with the user.')
 
   return { text: done.join('\n') }
@@ -1241,6 +1299,13 @@ async function memoryBlock($: Dollar) {
   if (glossary !== '') {
     parts.push(`## Glossary (${GLOSSARY})\n${cut(glossary, GLOSSARY_MAX_CHARS)}`)
   }
+  if (await exists($, DESIGN)) {
+    parts.push(`## Design\nThis project has a saved design in ${DESIGN}. Read it before any interface work.`)
+  }
+  const manager = (await exists($, 'package.json')) ? await readPackageManager($) : undefined
+  if (manager !== undefined) {
+    parts.push(`## Package manager\nThis project uses ${manager}: use it for every install and script, and do not leave the lockfile of another one.`)
+  }
   if (await isCheckOff($)) {
     parts.push(`## Screen check\nOff in this project (${EVA_JSON}): do not ask about it. Check a screen only if the user asks for it.`)
   }
@@ -1296,6 +1361,13 @@ async function armCacheTimer($: Dollar, m: Meters) {
   })
 }
 
+// The character's thread gets knotted when a tool fails, and loose again with the next one that works.
+async function showResult($: Dollar, call: { agentId?: string; tool: string }, answer: { isError?: boolean }) {
+  if (call.agentId === undefined && call.tool !== 'AskUserQuestion' && isTurnRunning) {
+    await setMood($, answer.isError === true ? 'tangled' : 'working')
+  }
+}
+
 export const register: Register = on => {
   on('session.start', async ($, e, next) => {
     await loadCheckpoint($)
@@ -1303,11 +1375,12 @@ export const register: Register = on => {
     await refreshLimit($)
     await $.tool.register({
       name: SETUP_TOOL,
-      description: `Saves this project's setup: scale (eva.json), context limit (autoCompactWindow, minimum ${MIN_LIMIT} tokens, recommended ${DEFAULT_LIMIT}) and plugins or MCP servers to install for this project only. Use it only with what the user picked; ones they did not pick go in reject.`,
+      description: `Saves this project's setup: scale and package manager (eva.json), context limit (autoCompactWindow, minimum ${MIN_LIMIT} tokens, recommended ${DEFAULT_LIMIT}) and plugins or MCP servers to install for this project only. Use it only with what the user picked; ones they did not pick go in reject.`,
       inputSchema: {
         type: 'object',
         properties: {
           scale: { type: 'string', enum: [...SCALES] },
+          packageManager: { type: 'string', enum: [...PACKAGE_MANAGERS], description: 'JavaScript projects only: the one the user chose' },
           limit: { type: 'integer', minimum: MIN_LIMIT, description: 'Tokens to compact at, e.g. 350000' },
           install: { type: 'array', items: { type: 'string', enum: INSTALLABLE }, description: 'Plugins or MCP servers to install in this project' },
           reject: { type: 'array', items: { type: 'string' }, description: 'Plugins or MCP servers the user declined: they are not suggested again' },
@@ -1324,6 +1397,7 @@ export const register: Register = on => {
           name: { type: 'string', maxLength: 60 },
           vision: { type: 'string', maxLength: 600, description: 'What is built, for whom and why' },
           stack: { type: 'array', items: { type: 'string', enum: STACK_IDS }, description: 'Stack ids the user chose' },
+          packageManager: { type: 'string', enum: [...PACKAGE_MANAGERS], description: 'Required with a JavaScript or TypeScript stack: the one the user chose' },
           scale: { type: 'string', enum: [...SCALES] },
           limit: { type: 'integer', minimum: MIN_LIMIT, description: 'Tokens to compact at, default 350000' },
           install: { type: 'array', items: { type: 'string', enum: INSTALLABLE }, description: 'Plugins or MCP servers to install in this project' },
@@ -1351,7 +1425,7 @@ export const register: Register = on => {
     })
     await $.tool.register({
       name: SCREEN_TOOL,
-      description: 'Open a web screen of this project in the installed browser, without a window, and report what is broken: console errors, failed requests, content wider than the screen, small tap targets, controls without a name, and steps that do not work. Saves a screenshot per state and width. Start the app yourself first and pass its localhost address, or pass the path of an .html file. The steps really run on the local app: when an action would leave this machine (send an email, charge a card), give the ideal state a network rule for that request. Never use it with a login that needs real credentials.',
+      description: 'Open a web screen of this project in the installed browser, without a window, and report what is broken: console errors, failed requests, content wider than the screen, small tap targets, controls without a name, low contrast, tiny text, text that sticks out of its box, and steps that do not work. Also lists the text sizes, typefaces and corners in use. Saves a screenshot per state and width. Start the app yourself first and pass its localhost address, or pass the path of an .html file. The steps really run on the local app: when an action would leave this machine (send an email, charge a card), give the ideal state a network rule for that request. Never use it with a login that needs real credentials.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -1478,26 +1552,32 @@ export const register: Register = on => {
         checkpoint = { ...checkpoint, files: [...checkpoint.files.filter(one => one !== rel), rel].slice(-FILES_KEPT) }
       }
       const answer = await next(e)
+      await showResult($, e, answer)
       if (isScreenFile(rel) && answer.deny === undefined && answer.isError !== true) {
         watch.edits++
       }
 
       return answer
     }
+    const answer = await next(e)
+    await showResult($, e, answer)
 
-    return next(e)
+    return answer
   })
 
-  on('tool.call', { tool: 'AskUserQuestion' }, async (_, e, next) => {
+  on('tool.call', { tool: 'AskUserQuestion' }, async ($, e, next) => {
+    await setMood($, 'waiting')
     const answer = await next(e)
+    await setMood($, 'working')
     watch.isWanted = checkAnswer(answer.result) ?? watch.isWanted
 
     return answer
   })
 
-  on('turn.start', (_, e, next) => {
+  on('turn.start', async ($, e, next) => {
     if (e.agentId === undefined) {
       isTurnRunning = true
+      await setMood($, 'working')
     }
 
     return next(e)
@@ -1506,6 +1586,7 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     if (e.agentId === undefined) {
       isTurnRunning = false
+      await setMood($, e.reason === 'answer' ? 'done' : e.reason === 'aborted' ? 'waiting' : 'tangled')
     }
     if (e.agentId === undefined && e.answer.trim() !== '') {
       checkpoint = { ...checkpoint, lastAnswer: cut(e.answer.trim(), ANSWER_MAX_CHARS) }
@@ -1576,34 +1657,38 @@ export const register: Register = on => {
     return <Svg source={SCENE} alt="A starry night over hills, with a house that keeps its light on" />
   })
 
-  // Band above the prompt with the four meters.
+  // Band above the prompt: the character and the four meters.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const m = await read($, meters)
-    if (e.props.hasSurvey || m === null) {
+    if (e.props.hasSurvey) {
       return next(e)
     }
     const now = await $.clock.now()
+    const current = await read($, mood)
+    const { alt, face } = MOOD_TEXT[current]
     const { Box, Text } = $.ui.resolve(e)
-    const ctxPct = m.contextTokens === undefined ? undefined : Math.round((m.contextTokens / m.contextLimit) * 100)
+    const ctxPct = m?.contextTokens === undefined ? undefined : Math.round((m.contextTokens / m.contextLimit) * 100)
+    const drawn = e.surface === 'terminal' ? null : $.ui.resolve(e)
     // The app has EVA's dark theme behind; a terminal can have any background.
     const isThemed = e.surface === 'desktop' || e.surface === 'mobile'
     const calm = isThemed ? '#a9b5ec' : 'cyan'
     const tone = (pct: number) => (pct >= 85 ? 'red' : pct >= 60 ? 'yellow' : calm)
-    const warm = isCacheWarm(m, now)
+    const warm = m !== null && isCacheWarm(m, now)
 
     return (
-      <Box flexDirection="row" gap={2}>
+      <Box flexDirection="row" gap={2} alignItems="center">
+        {drawn === null ? <Text bold color="yellow">{face}</Text> : <drawn.Svg source={character(current)} alt={alt} height={48} />}
         <Text bold color={isThemed ? '#ffd98a' : 'cyan'}>EVA</Text>
-        {ctxPct !== undefined && m.contextTokens !== undefined ? (
+        {ctxPct !== undefined && m?.contextTokens !== undefined ? (
           <Text color={tone(ctxPct)}>ctx {bar(ctxPct)} {kilo(m.contextTokens)}/{kilo(m.contextLimit)}</Text>
         ) : null}
-        {m.fiveHour !== undefined ? (
+        {m?.fiveHour !== undefined ? (
           <Text color={tone(m.fiveHour.percent)}>5h {bar(m.fiveHour.percent)} {Math.round(m.fiveHour.percent)}% ↻{until(m.fiveHour.resetsAt, now)}</Text>
         ) : null}
-        {m.week !== undefined ? (
+        {m?.week !== undefined ? (
           <Text color={tone(m.week.percent)}>wk {bar(m.week.percent)} {Math.round(m.week.percent)}% ↻{until(m.week.resetsAt, now)}</Text>
         ) : null}
-        {m.cache !== undefined ? (
+        {m?.cache !== undefined ? (
           <Text color={warm ? 'green' : 'yellow'}>
             {warm
               ? `cache ● ${m.cache.expiresAt === undefined ? '' : cacheLeft(m.cache.expiresAt, now)}`
@@ -1672,6 +1757,9 @@ export const register: Register = on => {
     lines.push(`Scale: ${typeof config?.scale === 'string' ? config.scale : 'not set'}`)
     const pending = await pendingSetup($)
     lines.push(`Stack: ${pending.stack.length > 0 ? pending.stack.join(', ') : 'none detected'}`)
+    if (pending.manager !== undefined) {
+      lines.push(`Package manager: ${pending.manager}`)
+    }
     const suggested = suggestedPlugins(pending.stack)
     if (suggested.length > 0) {
       lines.push('Suggested plugins:')

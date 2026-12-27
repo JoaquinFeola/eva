@@ -1,0 +1,64 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Caja · Almacén Don Tito</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Barlow:wght@500;600;700&display=swap">
+<style>
+:root{--sol:#ffc61a;--azul:#17328f;--azul-hondo:#0e2167;--rojo:#d3201f;--papel:#fff;--tinta:#141a33}
+*{box-sizing:border-box}body{margin:0;background:var(--sol);color:var(--tinta);font:600 17px/1.35 Barlow,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+:focus-visible{outline:4px solid var(--tinta);outline-offset:3px}
+.caja{display:grid;min-height:100vh}
+.pared{padding:20px 16px 190px}
+.arriba{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:16px}
+h1{margin:0;font:400 22px/1 "Bowlby One",Impact,sans-serif}
+.buscar{font:inherit;font-size:17px;width:100%;height:52px;padding:0 16px;border:3px solid var(--tinta);background:#fff;color:var(--tinta)}
+.buscar::placeholder{color:#565c75}
+.carteles{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;margin-top:18px}
+.cartel{position:relative;text-align:left;padding:14px 12px 12px;background:var(--papel);min-height:118px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .14s ease-out}
+.cartel:nth-child(odd){rotate:-.7deg}.cartel:nth-child(3n){rotate:.9deg}
+.cartel:hover{transform:translateY(-4px)}.cartel:active{transform:scale(.96)}
+.cartel b{font:400 25px/1 "Bowlby One",Impact,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+.cartel span{font-size:18px;font-weight:700;line-height:1.1}.cartel small{display:block;font-size:15px;font-weight:600;opacity:.92}
+.rojo{background:var(--rojo);color:#fff}.azul{background:var(--azul);color:#fff}
+.lleva span{padding-right:22px}.ancho{grid-column:span 2;min-height:150px}.ancho b{font-size:54px}.ancho span{font-size:24px}
+.lleva::after{content:attr(data-n);position:absolute;right:-6px;top:-10px;min-width:38px;height:38px;padding:0 8px;border-radius:19px;background:var(--tinta);color:var(--sol);display:grid;place-items:center;font:400 18px/1 "Bowlby One",Impact,sans-serif}
+.cuenta{position:fixed;inset:auto 0 0;background:var(--azul-hondo);color:#fff;padding:12px 16px 16px}
+.cuenta h2,.lista{display:none}
+.total{display:flex;justify-content:space-between;align-items:baseline;margin:0}
+.total b{font:400 42px/1 "Bowlby One",Impact,sans-serif;color:var(--sol);letter-spacing:-.02em}
+.pagos{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;margin-top:10px}
+.pagos button{min-height:60px;background:#fff;color:var(--tinta);font-weight:700;font-size:18px}
+.pagos .main{background:var(--rojo);color:#fff;font-size:20px}
+.pagos button:hover{background:var(--sol);color:var(--tinta)}
+.golpe{animation:golpe .22s ease-out}@keyframes golpe{40%{transform:scale(1.09)}}
+@media(min-width:900px){
+ .caja{grid-template-columns:1fr 430px}.pared{padding:28px 32px 36px;display:flex;flex-direction:column}
+ h1{font-size:30px}.buscar{max-width:380px}
+ .carteles{grid-template-columns:repeat(6,1fr);flex:1;grid-auto-rows:minmax(158px,1fr);gap:20px 18px;margin-top:26px}
+ .ancho{grid-row:span 2;padding:22px 20px}.ancho b{font-size:clamp(44px,4.5vw,76px)}.ancho span{font-size:34px}.ancho small{font-size:19px}
+ .cartel b{font-size:clamp(20px,1.85vw,32px)}.cartel span{font-size:20px}.cartel.ancho b{font-size:clamp(44px,4.5vw,76px)}
+ .cuenta{position:sticky;top:0;height:100vh;padding:28px 28px 24px;display:flex;flex-direction:column}
+ .cuenta h2{display:block;margin:0 0 10px;font:400 22px/1 "Bowlby One",Impact,sans-serif}
+ .lista{display:block;list-style:none;margin:0;padding:0;overflow:auto;flex:1;font-size:19px}
+ .lista li{display:grid;grid-template-columns:1fr auto 44px;align-items:center;gap:10px;border-top:2px solid #3b52a8;min-height:62px}
+ .lista small{display:block;font-size:15px;color:#c4cdf5}.lista i{font-style:normal;font-variant-numeric:tabular-nums;font-weight:700}
+ .lista button{height:44px;font-size:24px;color:#c4cdf5}.lista button:hover{color:#fff;background:var(--rojo)}
+ .total{display:block;border-top:6px solid var(--sol);padding-top:16px}.total b{display:block;font-size:76px;margin-top:6px}
+ .pagos{grid-template-columns:1fr 1fr}.pagos .main{grid-column:span 2;min-height:78px;font-size:26px}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body><div class="caja">
+<main class="pared"><div class="arriba"><h1>Don Tito</h1><span>Caja 1, Marta</span></div>
+<input class="buscar" aria-label="Buscar o escanear" placeholder="Buscar o escanear">
+<div class="carteles" id="c"></div></main>
+<aside class="cuenta" aria-label="Venta"><h2>Esta venta</h2><ul class="lista" id="l"></ul>
+<p class="total" role="status"><span id="n"></span><b id="t"></b></p>
+<div class="pagos"><button class="main">Efectivo</button><button>QR</button><button>Débito</button></div></aside></div>
+<script>
+const P=[['Pan','medio kilo',1600,'rojo ancho'],['Leche','1 litro',1900,''],['Huevos','docena',3900,'azul'],['Queso cremoso','350 g',3430,''],['Gaseosa','2,25 litros',3200,'azul'],['Azúcar','1 kilo',1450,''],['Aceite','900 ml',3100,'rojo'],['Yerba','1 kilo',5200,'azul ancho'],['Tomate','lata',1250,''],['Café','250 g',6800,'rojo'],['Jabón','3 unidades',2700,''],['Manzana','1 kilo',2400,'']]
+const lleva={7:1,3:1,0:1,4:2,2:1},$=n=>'$'+n.toLocaleString('es-AR'),el=i=>document.getElementById(i)
+function draw(hit){el('c').innerHTML=P.map(([a,b,p,k],i)=>`<button class="cartel ${k} ${lleva[i]?'lleva':''} ${hit===i?'golpe':''}" data-i="${i}" data-n="${lleva[i]||''}"><span>${a}<small>${b}</small></span><b>${$(p)}</b></button>`).join('')
+const k=Object.keys(lleva).filter(i=>lleva[i]);el('l').innerHTML=k.map(i=>`<li><span>${P[i][0]}<small>${lleva[i]} × ${$(P[i][2])}</small></span><i>${$(lleva[i]*P[i][2])}</i><button data-q="${i}" aria-label="Quitar ${P[i][0]}">−</button></li>`).join('')
+const u=k.reduce((s,i)=>s+lleva[i],0);el('n').textContent=u+(u===1?' producto':' productos');el('t').textContent=$(k.reduce((s,i)=>s+lleva[i]*P[i][2],0))}
+el('c').onclick=e=>{const b=e.target.closest('button');if(b){const i=+b.dataset.i;lleva[i]=(lleva[i]||0)+1;draw(i)}}
+el('l').onclick=e=>{const q=e.target.dataset.q;if(q){lleva[q]--;draw()}};draw()
+</script></body></html>

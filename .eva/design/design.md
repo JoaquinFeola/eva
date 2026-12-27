@@ -20,7 +20,7 @@ Viven en `:root` de `site/style.css`. Acá va para qué se usa cada uno.
 - Ventanas "Anoche" y "Esta mañana", con `/clear` en el medio.
 - Recorrido de costos: una línea por caso, sol y luna sobre la misma escala. El importe va del lado de afuera de cada marca.
 - Las colinas del pie, en todas las páginas, con el ovillo contento y el nombre escrito con el hilo.
-- **EVA**: el ovillo que guarda el hilo de tu trabajo. El moño es el nudo para no olvidarse, con forma de brote. Descansa en un costado; se la puede arrastrar, y al soltarla el hilo la trae al costado más cercano. Sigue el puntero con los ojos, se sorprende, se marea si la sacuden y recuerda dónde la dejaron. Es la misma del favicon.
+- **EVA**: el ovillo que guarda el hilo de tu trabajo. El moño es el nudo para no olvidarse, con forma de brote. Descansa en un costado; se la puede arrastrar, y al soltarla el hilo la trae al costado más cercano. Sigue el puntero con los ojos, se sorprende, se marea si la sacuden y recuerda dónde la dejaron. Es la misma de Claude Code y del favicon.
 - **Voz de EVA**: Selena en español y Luna en inglés, grabadas. Habla solo cuando la tocan, la arrastran o se copia un comando, nunca sola. Cada frase sale también en un globo, y el parlante del encabezado la silencia.
 - **Presentación**: en la primera visita, el hilo escribe "eva", aparece el ovillo y el hilo lo lleva a su costado. Dura 2,5 segundos, se salta con cualquier toque o tecla, y no aparece con `prefers-reduced-motion`.
 - El encabezado queda fijo. En el celular, al bajar, solo la fila de enlaces.

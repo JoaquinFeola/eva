@@ -1,0 +1,47 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Depósito · Pinturería Colón</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;600;800&display=swap">
+<style>
+:root{--azul:#2142c7;--hondo:#152c93;--piso:#3a5ce6;--linea:#7f98ff;--blanco:#fff;--fresa:#ff5c5c;--limon:#e9f56b}
+*{box-sizing:border-box}body{margin:0;background:var(--azul);color:#fff;font:400 17px/1.4 Lexend,"Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}:focus-visible{outline:3px solid var(--limon);outline-offset:3px}
+.todo{min-height:100vh;display:grid;grid-template-rows:auto auto 1fr auto}
+header{padding:18px 20px 0}header p{margin:0;font-size:16px;color:#d5deff}
+h1{margin:10px 0 0;font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-.03em;max-width:13em}h1 em{font-style:normal;color:var(--limon)}
+.mapa{width:100%;padding:0 4px}.mapa svg{display:block;width:100%;height:auto;overflow:visible}
+.pila{cursor:pointer}.pila .c{transition:translate .18s ease-out}.pila:hover .c,.pila.on .c{translate:0 -10px}
+.pila text{font:800 40px Lexend,sans-serif;text-anchor:middle;letter-spacing:-.04em}.clave{margin:0;padding:0 20px 14px;font-size:16px;color:#d5deff}
+.pila:focus{outline:none}.pila:focus-visible .suelo{stroke:var(--limon);stroke-width:5}
+.ficha{background:#fff;color:#0f1d5c;padding:20px 20px 24px}
+.ficha h2{margin:0;font-size:24px;font-weight:800;line-height:1.15;letter-spacing:-.02em}.ficha p{margin:4px 0 0;color:#465184}
+.dias{display:flex;align-items:baseline;gap:10px;margin:14px 0}.dias b{font-size:64px;font-weight:800;line-height:.9;letter-spacing:-.05em}.dias.mal b{color:#c81e2f}
+.main{width:100%;min-height:58px;background:var(--limon);color:#0f1d5c;font-weight:800;font-size:19px}.main:hover{background:#f5ff9c}.main.ya{background:#dfe5ff}
+.pedido{margin:0;padding:14px 0 0;list-style:none}.pedido button{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:50px;border-top:1px solid #ccd5fb}.pedido button:hover{background:#eef1ff}
+@media(min-width:900px){
+ .todo{grid-template-columns:1fr 400px;grid-template-rows:auto 1fr;height:100vh;min-height:760px}
+ header{padding:36px 0 0 48px}header p{font-size:18px}h1{font-size:60px;margin-top:14px}
+ .mapa{grid-row:2;align-self:end;padding:0 24px 12px 20px}.mapa svg{max-height:calc(100vh - 250px);margin-top:-40px}
+ .ficha{grid-column:2;grid-row:1/3;padding:40px 36px;display:flex;flex-direction:column}
+ .ficha h2{font-size:34px}.dias{margin:28px 0}.dias b{font-size:150px}.main{min-height:72px;font-size:22px}
+ .pedido{margin-top:auto;font-size:18px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style></head><body><div class="todo">
+<header><p>Pinturería Colón, lunes 9</p><h1>Cuatro pilas no llegan <em>al camión del sábado</em></h1></header>
+<div class="mapa"><svg id="s" viewBox="0 0 1000 640" role="group" aria-label="Depósito visto desde arriba. La altura de cada pila son sus días de stock."></svg><p class="clave">Cada número son los días que alcanza esa pila.</p></div>
+<aside class="ficha" aria-live="polite" id="f"></aside></div>
+<script>
+const P=[['Látex interior','blanco, 20 litros',14,4,'B4',40],['Enduido plástico','25 kilos',0,3,'A3',30],['Fijador al agua','10 litros',44,2,'A4',0],['Esmalte sintético','negro, 1 litro',22,3,'B2',0],['Barniz marino','4 litros',36,2,'A1',0],['Membrana líquida','20 kilos',5,3,'C1',30],['Aguarrás','18 litros',26,2,'C3',0],['Rodillo','22 cm',120,6,'D1',0],['Lija al agua','grano 220',90,10,'D3',0],['Cinta de papel','24 mm',48,12,'D4',120]]
+let on=5;const ped=new Set(),dias=p=>Math.floor(p[2]/p[3]),el=i=>document.getElementById(i)
+// Proyección isométrica: x por pasillo, y por posición.
+const iso=(x,y,z=0)=>[500+(x-y)*92,170+(x+y)*48-z],pt=a=>a.map(p=>p.map(n=>n.toFixed(1)).join()).join(' ')
+function caja(x,y,z0,z1,[a,b,c]){const L=.68,q=(i,j,z)=>iso(x+i*L,y+j*L,z);return`<polygon points="${pt([q(0,1,z0),q(1,1,z0),q(1,1,z1),q(0,1,z1)])}" fill="${b}"/><polygon points="${pt([q(1,1,z0),q(1,0,z0),q(1,0,z1),q(1,1,z1)])}" fill="${c}"/><polygon points="${pt([q(0,0,z1),q(1,0,z1),q(1,1,z1),q(0,1,z1)])}" fill="${a}"/>`}
+function draw(){let h=`<polygon points="${pt([iso(-.4,-.4),iso(4.2,-.4),iso(4.2,4.2),iso(-.4,4.2)])}" fill="#3a5ce6"/><polygon points="${pt([iso(-.4,4.2),iso(4.2,4.2),iso(4.2,4.2,-16),iso(-.4,4.2,-16)])}" fill="#1a37ad"/><polygon points="${pt([iso(4.2,4.2),iso(4.2,-.4),iso(4.2,-.4,-16),iso(4.2,4.2,-16)])}" fill="#152c93"/>`
+for(let k=1;k<4;k++)h+=`<polyline points="${pt([iso(k-.16,-.4),iso(k-.16,4.2)])}" stroke="#7f98ff" stroke-width="2" stroke-dasharray="10 9" fill="none"/>`
+P.map((p,i)=>({p,i,x:'ABCD'.indexOf(p[4][0]),y:+p[4][1]-1})).sort((a,b)=>a.x+a.y-b.x-b.y).forEach(({p,i,x,y})=>{const d=dias(p),mal=d<5,col=ped.has(i)?['#f7ffb0','#e9f56b','#bccb35']:mal?['#ff9a93','#ff5c5c','#d23240']:['#ffffff','#dbe3ff','#a9b9fb']
+let c='';const n=Math.max(1,Math.ceil(d/3));for(let k=0;k<n;k++){const a=k*17,b=Math.min(d*5.6,(k+1)*17)-2;if(d)c+=caja(x,y,a,b,col)}
+const[tx,ty]=iso(x+.34,y+.34,d?d*5.6-2:0);h+=`<g class="pila ${i===on?'on':''}" data-i="${i}" tabindex="0" role="button" aria-label="${p[0]}, ${d} días"><polygon class="suelo" points="${pt([iso(x-.06,y-.06),iso(x+.74,y-.06),iso(x+.74,y+.74),iso(x-.06,y+.74)])}" fill="${mal&&!d?'#152c93':'#2f4fd6'}" stroke="${mal?'#ff9a93':'#7f98ff'}" stroke-width="${i===on?5:2}"/><g class="c">${c}<text x="${tx}" y="${ty+14}" fill="${d?'#0f1d5c':'#fff'}">${d}</text></g></g>`});el('s').innerHTML=h
+const p=P[on],d=dias(p);el('f').innerHTML=`<h2>${p[0]}</h2><p>${p[1]}, estante ${p[4]}</p><div class="dias ${d<5?'mal':''}"><b>${d}</b><span>${d===1?'día':'días'} de stock<br>${p[2]} unidades, salen ${p[3]} por día</span></div>${p[5]?`<button class="main ${ped.has(on)?'ya':''}">${ped.has(on)?'En el pedido. Sacar':'Pedir '+p[5]+' unidades'}</button>`:'<p>Llega bien al camión. No hace falta pedir.</p>'}<ul class="pedido">${P.map((q,i)=>q[5]?`<li><button data-i="${i}"><span>${q[0]}</span><strong>${ped.has(i)?'pedido':q[5]+' u.'}</strong></button></li>`:'').join('')}</ul>`}
+const elige=e=>{const g=e.target.closest('.pila');if(g){on=+g.dataset.i;draw()}};el('s').onclick=elige;el('s').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();elige(e);el('s').querySelector('.on').focus()}}
+el('f').onclick=e=>{const l=e.target.closest('[data-i]');if(l){on=+l.dataset.i;draw()}if(e.target.closest('.main')){ped.has(on)?ped.delete(on):ped.add(on);draw()}};draw()
+</script></body></html>

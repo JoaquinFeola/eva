@@ -3,7 +3,7 @@
 //   echo '{"target":"http://localhost:3000/"}' | node check.mjs
 //
 // Reads { target, root?, widths?, states?, steps?, timeoutMs?, outDir? } from stdin and prints JSON:
-//   { ok: true, screens, problems, unchecked }   the page was opened
+//   { ok: true, screens, problems, unchecked, look }   the page was opened
 //   { ok: false, reason }                        it was not
 //
 // target   a URL on this machine, or the path of an .html file inside root
@@ -264,7 +264,111 @@ function inspect(isPhone) {
       if (h < 43.5 || w < 24) found.push(['target', `${name(el)} is ${Math.round(w)}×${Math.round(h)} px, hard to tap`])
     }
   }
-  return { found, title: document.title, layoutWidth: width, height: Math.max(page.scrollHeight, innerHeight) }
+
+  // ---- text: contrast, size, and how many different values the page uses ----
+  // Colors come in many notations: painting one pixel gives the same four numbers for all of them.
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 1
+  const paint = canvas.getContext('2d', { willReadFrequently: true })
+  const known = new Map()
+  const rgba = (color) => {
+    if (!known.has(color)) {
+      paint.clearRect(0, 0, 1, 1)
+      paint.fillStyle = color
+      paint.fillRect(0, 0, 1, 1)
+      const [r, g, b, a] = paint.getImageData(0, 0, 1, 1).data
+      known.set(color, [r, g, b, a / 255])
+    }
+    return known.get(color)
+  }
+  const over = ([r, g, b, a], below) => [r, g, b].map((one, i) => one * a + below[i] * (1 - a))
+  const light = (color) => {
+    const [r, g, b] = color.map((one) => (one / 255 <= 0.04045 ? one / 255 / 12.92 : ((one / 255 + 0.055) / 1.055) ** 2.4))
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+  }
+  const hex = (color) => `#${color.map((one) => Math.round(one).toString(16).padStart(2, '0')).join('')}`
+  const all = document.body ? [...document.body.querySelectorAll('*')] : []
+  const paints = (style) => style.backgroundImage !== 'none' || rgba(style.backgroundColor)[3] > 0
+  const painters = all.filter((el) => isVisible(el) && (['img', 'svg', 'canvas', 'video', 'picture', 'iframe'].includes(el.localName) || paints(getComputedStyle(el))))
+    .map((el) => ({ el, box: el.getBoundingClientRect() }))
+  // The color behind an element, or undefined when it cannot be known: an image, a gradient, a blend,
+  // something moving, or another element that crosses it and may be in front or behind.
+  const behind = (el) => {
+    const layers = []
+    let opacity = 1
+    for (let up = el; up; up = up.parentElement) {
+      const style = getComputedStyle(up)
+      if (style.backgroundImage !== 'none' || style.filter !== 'none' || style.mixBlendMode !== 'normal' || up.getAnimations().some((one) => one.playState === 'running')) return undefined
+      for (const part of ['::before', '::after']) {
+        const own = getComputedStyle(up, part)
+        if (own.content !== 'none' && own.position !== 'static' && paints(own)) return undefined
+      }
+      const layer = rgba(style.backgroundColor)
+      if (layer[3] > 0) layers.push(layer)
+      if (layer[3] === 1) break
+      opacity *= Number(style.opacity)
+    }
+    if (layers.at(-1)?.[3] !== 1) {
+      if (getComputedStyle(page).colorScheme.includes('dark')) return undefined
+      layers.push([255, 255, 255, 1])
+    }
+    const box = el.getBoundingClientRect()
+    if (painters.some((one) => !one.el.contains(el) && !el.contains(one.el) && one.box.left < box.right && one.box.right > box.left && one.box.top < box.bottom && one.box.bottom > box.top)) return undefined
+    return { color: layers.reverse().reduce((below, layer) => over(layer, below), [255, 255, 255]), opacity }
+  }
+  const FIELDS = 'input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]):not([type=file]), textarea, select'
+  const look = { sizes: [], faces: [], corners: [] }
+  const seen = new Set()
+  const once = (kind, key, detail) => {
+    if (!seen.has(`${kind} ${key}`)) found.push([kind, detail])
+    seen.add(`${kind} ${key}`)
+  }
+  for (const el of all) {
+    if (!isVisible(el) || el.closest('svg')) continue
+    const style = getComputedStyle(el)
+    const corner = style.borderTopLeftRadius
+    if (corner !== '0px' && (paints(style) || style.borderTopWidth !== '0px')) look.corners.push(corner.endsWith('%') || parseFloat(corner) >= 100 ? 'round' : corner)
+    const isField = el.matches(FIELDS)
+    const isPlaceholder = isField && !el.value && Boolean(el.placeholder)
+    const hasText = isField ? Boolean(el.value) || isPlaceholder : [...el.childNodes].some((one) => one.nodeType === 3 && one.data.trim() !== '')
+    const size = parseFloat(style.fontSize)
+    // Below 16 px an iPhone zooms the whole page when the field is tapped.
+    if (isPhone && isField && size < 16) once('zoom', name(el), `${name(el)} has text of ${Math.round(size * 10) / 10} px: under 16 an iPhone zooms the page when it is tapped`)
+    const box = el.getBoundingClientRect()
+    // Hidden for the eye and kept for screen readers.
+    if (!hasText || size === 0 || box.width < 2 || box.height < 2 || box.right <= 0 || box.bottom + scrollY <= 0) continue
+    look.sizes.push(Math.round(size * 10) / 10)
+    // Text that sticks out of the colored box it is written on. Badges and the like are placed apart on purpose.
+    const boxed = (() => {
+      for (let up = el; up && up !== document.body; up = up.parentElement) {
+        const own = getComputedStyle(up)
+        if (['absolute', 'fixed'].includes(own.position) && !paints(own)) return undefined
+        if (/auto|scroll/.test(own.overflowX) || own.textOverflow === 'ellipsis' || own.display === 'inline') return undefined
+        if (paints(own)) return up
+      }
+      return undefined
+    })()
+    if (boxed && !isField && !el.closest('[aria-hidden=true]')) {
+      const line = document.createRange()
+      line.selectNodeContents(el)
+      const [inner, outer] = [line.getBoundingClientRect(), boxed.getBoundingClientRect()]
+      const out = Math.round(Math.max(inner.right - outer.right, outer.left - inner.left))
+      if (out > 4) once('spill', name(el), `${name(el)} sticks out ${out} px from ${boxed === el ? 'its box' : name(boxed).replace(/ ".*/, '')}`)
+    }
+    look.faces.push(style.fontFamily.split(',')[0].replace(/["']/g, '').trim())
+    if (size < 12) once('text', size, `${name(el)} is ${Math.round(size * 10) / 10} px, too small to read`)
+    if (el.closest(':disabled, [aria-disabled=true], [aria-hidden=true]')) continue
+    const ink = rgba(isPlaceholder ? getComputedStyle(el, '::placeholder').color : style.webkitTextFillColor)
+    const back = ink[3] === 0 ? undefined : behind(el)
+    if (back === undefined) continue
+    const shown = over([...ink.slice(0, 3), ink[3] * back.opacity], back.color)
+    const [low, high] = [light(shown), light(back.color)].sort((a, b) => a - b)
+    const ratio = (high + 0.05) / (low + 0.05)
+    const needs = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700) ? 3 : 4.5
+    if (ratio < needs - 0.05) once('contrast', `${hex(shown)} ${hex(back.color)} ${needs}`, `${name(el)} is ${hex(shown)} on ${hex(back.color)}: ${ratio.toFixed(1)}:1, needs ${needs}:1`)
+  }
+  for (const key of Object.keys(look)) look[key] = [...new Set(look[key])].sort((a, b) => parseFloat(a) - parseFloat(b) || String(a).localeCompare(String(b)))
+  return { found, look, title: document.title, layoutWidth: width, height: Math.max(page.scrollHeight, innerHeight) }
 }
 
 // Runs inside the page: finds what a step names, scrolls to it and says where it is. Exact text first,
@@ -451,7 +555,14 @@ async function checkIn(browser, browserContextId, { url, root, width, state, ste
     add('name', `A ${node.role.value} has no accessible name: ${clean(outerHTML, 120)}`)
   }
 
+  // A change of state is photographed when it ends: up to 2 s, without waiting for what repeats or follows the scroll.
+  const still = () => send('Runtime.evaluate', {
+    expression: `Promise.race([new Promise((done) => setTimeout(done, 2000)), Promise.allSettled(document.getAnimations()
+      .filter((one) => one.timeline === document.timeline && one.playState === 'running' && one.effect?.getComputedTiming().endTime !== Infinity).map((one) => one.finished))]).then(() => true)`,
+    awaitPromise: true, returnByValue: true,
+  }).catch(() => {})
   const shoot = async (name, pageHeight) => {
+    await still()
     const { data } = await send('Page.captureScreenshot', {
       format: 'png',
       captureBeyondViewport: true,
@@ -514,7 +625,7 @@ async function checkIn(browser, browserContextId, { url, root, width, state, ste
     screens.push(await shoot(`${state.name}-after-steps`, height))
   }
 
-  return { screens, problems, isMatched }
+  return { screens, problems, isMatched, look: page.look }
 }
 
 // ---------- the whole check ----------
@@ -592,7 +703,8 @@ export async function check({ target, root, widths = [375, 1440], states = [{ na
       unchecked.push({ state: name, reason: `No request contains "${clean(network.match)}", so this state was not simulated.` })
     }
   }
-  return { ok: true, screens: done.flatMap((one) => one.screens), problems: mergeProblems(done), unchecked }
+  const widest = done.filter((one) => one.state === done[0].state).at(-1)
+  return { ok: true, screens: done.flatMap((one) => one.screens), problems: mergeProblems(done), unchecked, look: { state: widest.state, width: widest.width, ...widest.look } }
 }
 
 if (process.argv[1] && realpathSync(process.argv[1]) === realpathSync(fileURLToPath(import.meta.url))) {

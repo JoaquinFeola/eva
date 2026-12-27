@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ronda · Hoy (El tanque)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --deep:#0E3B45; --water:#23767F; --water-hi:#5FB7B4; --mist:#E4EEEC;
+  --ink:#102A30; --ink-quiet:#4A6268; --line:#C8D8D6; --on-deep:#EAF4F2; --on-deep-quiet:#A9C7C6;
+  --sans:"Manrope","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+body{background:var(--mist);color:var(--ink);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased}
+.page{min-height:100vh;display:grid}
+.tank{position:relative;overflow:hidden;background:var(--deep);color:var(--on-deep);min-height:46vh;padding:24px 20px;display:flex;flex-direction:column;justify-content:space-between}
+.level{position:absolute;left:0;right:0;bottom:0;height:var(--pct,25%);background:var(--water);transition:height .6s cubic-bezier(.3,.7,.3,1)}
+.level svg{position:absolute;left:0;bottom:100%;width:200%;height:18px;animation:wave 7s linear infinite}
+@keyframes wave{to{transform:translateX(-50%)}}
+.tank>*:not(.level){position:relative}
+.top{display:flex;gap:12px;align-items:baseline}
+.brand{font-weight:800;font-size:18px}
+.date{color:var(--on-deep-quiet)}
+.big{font-weight:800;font-size:120px;line-height:.9;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.big-label{font-size:20px;font-weight:600;margin-top:8px}
+.done-label{color:var(--on-deep);font-size:16px;margin-top:4px;opacity:.85}
+.list{padding:8px 20px 48px}
+h2{font-size:16px;font-weight:600;color:var(--ink-quiet);margin:28px 0 4px}
+ul{list-style:none;padding:0}
+li+li{border-top:1px solid var(--line)}
+.row{all:unset;box-sizing:border-box;width:100%;min-height:76px;display:flex;align-items:center;gap:16px;padding:12px 0;cursor:pointer}
+.row:focus-visible{outline:3px solid var(--water);outline-offset:2px;border-radius:6px}
+.txt{flex:1;min-width:0}
+.name{font-weight:600;font-size:20px;line-height:1.25;display:block}
+.meta{color:var(--ink-quiet);font-size:15px;display:block}
+.warn{color:var(--deep);font-weight:800}
+.gauge{position:absolute!important;right:0;top:0;bottom:0;width:56px;display:flex;flex-direction:column-reverse;justify-content:space-between;padding:0 0 0 0;pointer-events:none}
+.gauge span{display:flex;justify-content:flex-end;align-items:center;gap:6px;height:0;font-size:13px;color:var(--on-deep-quiet);font-variant-numeric:tabular-nums}
+.gauge span::after{content:"";width:14px;height:2px;background:var(--on-deep-quiet);opacity:.6}
+.gauge span:first-child,.gauge span:last-child{visibility:hidden}
+.drop{flex:none;width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#D3E3E1;color:var(--water);transition:background .25s,color .25s}
+.drop svg{width:22px;height:22px}
+.done .drop{background:var(--water);color:#fff}
+.done .name{color:var(--ink-quiet)}
+.time{font-size:14px;color:var(--ink-quiet);font-variant-numeric:tabular-nums;min-width:40px;text-align:right}
+@media (min-width:900px){
+  .page{grid-template-columns:5fr 7fr}
+  .tank{position:sticky;top:0;height:100vh;padding:48px}
+  .big{font-size:360px}
+  .gauge{width:80px}
+  .big-label{font-size:28px}
+  .list{padding:40px 64px 64px;max-width:760px}
+  .name{font-size:22px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <section class="tank" aria-live="polite">
+    <div class="level" id="level"><svg viewBox="0 0 200 18" preserveAspectRatio="none" aria-hidden="true"><path fill="#23767F" d="M0 9 Q12.5 0 25 9 T50 9 T75 9 T100 9 T125 9 T150 9 T175 9 T200 9 V18 H0Z"/></svg></div>
+    <div class="gauge" aria-hidden="true"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span></div>
+    <div class="top"><span class="brand">Ronda</span><span class="date">Vie 25 dic</span></div>
+    <div>
+      <div class="big" id="left">6</div>
+      <div class="big-label" id="leftlabel">plantas por regar</div>
+      <div class="done-label" id="donelabel">2 de 8 regadas</div>
+    </div>
+  </section>
+  <section class="list" id="list"></section>
+</div>
+<script>
+const plants=[
+ {s:"Invernadero 1",n:"Potus",m:"30 macetas · 1 L cada una",d:"8:10"},
+ {s:"Invernadero 1",n:"Monstera deliciosa",m:"24 macetas · 2 L cada una"},
+ {s:"Invernadero 1",n:"Helecho Boston",m:"18 colgantes · rociar hojas"},
+ {s:"Invernadero 2",n:"Ficus lyrata",m:"12 macetas · 3 L cada una"},
+ {s:"Invernadero 2",n:"Calathea",m:"15 macetas",note:"Agua sin cloro"},
+ {s:"Exterior",n:"Lavanda",m:"40 macetas · poca agua",d:"7:45"},
+ {s:"Exterior",n:"Rosales",m:"22 macetas · al pie, sin mojar hojas"},
+ {s:"Exterior",n:"Jazmín",m:"16 macetas · 1 L cada una"},
+];
+const drop='<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 2.5c-.3 0-.6.2-.8.4C9 6 5.5 10.6 5.5 14.5a6.5 6.5 0 0 0 13 0c0-3.9-3.5-8.5-5.7-11.6-.2-.2-.5-.4-.8-.4z"/></svg>';
+const list=document.getElementById("list");
+function now(){const t=new Date();return t.getHours()+":"+String(t.getMinutes()).padStart(2,"0")}
+function render(){
+  let html="",sec="";
+  plants.forEach((p,i)=>{
+    if(p.s!==sec){if(sec)html+="</ul>";sec=p.s;html+=`<h2>${p.s}</h2><ul>`}
+    html+=`<li class="${p.d?"done":""}"><button class="row" data-i="${i}" aria-pressed="${!!p.d}">
+      <span class="txt"><span class="name">${p.n}</span><span class="meta">${p.m}${p.note?` · <span class="warn">${p.note}</span>`:""}</span></span>
+      <span class="time">${p.d||""}</span><span class="drop">${drop}</span></button></li>`;
+  });
+  list.innerHTML=html+"</ul>";
+  const done=plants.filter(p=>p.d).length,left=plants.length-done;
+  document.getElementById("left").textContent=left;
+  document.getElementById("leftlabel").textContent=left?(left===1?"planta por regar":"plantas por regar"):"Todo regado por hoy";
+  document.getElementById("donelabel").textContent=`${done} de ${plants.length} regadas`;
+  document.getElementById("level").style.setProperty("--pct",(done/plants.length*100)+"%");
+}
+list.addEventListener("click",e=>{const b=e.target.closest(".row");if(!b)return;
+  const p=plants[b.dataset.i];p.d=p.d?null:now();render();
+  list.querySelector(`[data-i="${b.dataset.i}"]`).focus();});
+render();
+</script>
+</body>
+</html>

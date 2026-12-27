@@ -1,0 +1,49 @@
+<!doctype html><html lang="es"><head><meta charset="utf-8"><title>Río Adentro, kayak en el Delta</title>
+<meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Salidas guiadas en kayak por los arroyos del Delta, desde Tigre.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Figtree:wght@400;600;700&display=swap">
+<style>
+@property --cielo{syntax:'<color>';inherits:true;initial-value:#f7b79a}@property --lejos{syntax:'<color>';inherits:true;initial-value:#c87f86}@property --medio{syntax:'<color>';inherits:true;initial-value:#7d4a6b}@property --cerca{syntax:'<color>';inherits:true;initial-value:#3a2148}@property --agua{syntax:'<color>';inherits:true;initial-value:#e79a8c}@property --brillo{syntax:'<color>';inherits:true;initial-value:#ffd9b0}@property --astro{syntax:'<color>';inherits:true;initial-value:#fff1cf}
+.dia{--cielo:#f7b79a;--lejos:#cf8a88;--medio:#8a5272;--cerca:#3a2148;--agua:#e99f8e;--brillo:#ffdcb4;--astro:#fff1cf;--texto:#33183f;--x:62%;--y:40%;transition:--cielo .7s,--lejos .7s,--medio .7s,--cerca .7s,--agua .7s,--brillo .7s,--astro .7s}
+.dia[data-h="1"]{--cielo:#8fd3ee;--lejos:#7fbf9b;--medio:#3f9163;--cerca:#17492f;--agua:#c9a672;--brillo:#ecd3a5;--astro:#fff7c9;--texto:#0e3322;--x:84%;--y:27%}
+.dia[data-h="2"]{--cielo:#141c4d;--lejos:#26347a;--medio:#1a2560;--cerca:#080d2b;--agua:#1b2763;--brillo:#f6ecc4;--astro:#fdf6d8;--texto:#fdf3d2;--x:84%;--y:30%}
+@media(max-width:899px){.dia,.dia[data-h]{--y:33%;--x:85%}.dicho p{max-width:12em!important}.dia .escena{bottom:226px;height:38%}}
+*{box-sizing:border-box}html{scroll-behavior:smooth}body{margin:0;background:#fdf8ef;color:#2a1c33;font:400 18px/1.5 Figtree,"Segoe UI",sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;text-align:left}a{color:inherit}:focus-visible{outline:3px solid #ff6a3d;outline-offset:3px}
+h1,h2{font-family:"Instrument Serif",Georgia,serif;font-weight:400;margin:0;letter-spacing:-.025em}
+.dia{position:relative;overflow:hidden;min-height:max(100svh,760px);background:var(--cielo);color:var(--texto);display:flex;flex-direction:column}
+.astro{position:absolute;left:var(--x);top:var(--y);width:min(30vw,250px);aspect-ratio:1;border-radius:50%;background:var(--astro);translate:-50% -10%;transition:left .8s ease-in-out,top .8s ease-in-out}
+.escena{position:absolute;inset:auto 0 0;width:100%;height:58%}
+.dia header{position:relative;display:flex;justify-content:space-between;align-items:center;padding:14px 20px 0;font-weight:700}.dia header a{display:inline-flex;align-items:center;min-height:44px}
+.dicho{position:relative;padding:12px 20px 0}h1{font-size:76px;line-height:.86}.dicho p{margin:16px 0 0;font-size:20px;font-weight:600;max-width:19em;line-height:1.35}
+.elige{position:relative;margin-top:auto;background:var(--cerca);color:#fff;padding:8px 20px 22px}
+.horas{display:grid;grid-template-columns:repeat(3,1fr)}.horas button{min-height:64px;border-bottom:3px solid #ffffff40;line-height:1.15;font-weight:600;padding:8px 6px 8px 0}.horas button b{display:block;font:400 30px/1 "Instrument Serif",Georgia,serif}.horas [aria-pressed=true]{border-color:var(--brillo);color:var(--brillo)}.horas button:hover{border-color:#fff}
+.que{margin:14px 0 16px;min-height:3em}
+.boton{display:flex;align-items:center;justify-content:center;min-height:60px;padding:0 32px;background:#ff6a3d;color:#2c0b02;font-weight:700;font-size:20px;text-decoration:none}.boton:hover{background:#ff8b66}
+.dudas{padding:56px 20px;display:grid;gap:44px}.dudas h2{font-size:54px;line-height:.95}.dudas p{margin:12px 0 0;max-width:30em;font-size:19px}
+@media(min-width:900px){
+ .dia header{padding:28px 56px 0;font-size:20px}.dicho{padding:10px 56px 0}h1{font-size:min(15.5vw,240px);line-height:.8}.dicho p{position:absolute;right:56px;top:28px;width:17em;font-size:23px;margin:0}
+ .elige{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto;gap:48px;align-items:center;padding:20px 56px 26px}.horas button{font-size:19px;min-height:84px;padding-right:18px}.horas button b{font-size:46px}.que{margin:0;font-size:20px}.boton{min-height:74px;font-size:23px}
+ .escena{height:62%}.dudas{grid-template-columns:repeat(3,1fr);padding:100px 56px;gap:56px}.dudas h2{font-size:76px}.dudas p{font-size:21px}
+}
+.bote{animation:flota 5s ease-in-out infinite alternate}@keyframes flota{from{transform:translateY(-3px)}to{transform:translateY(5px)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+</style></head><body>
+<section class="dia" id="d" data-h="0"><div class="astro"></div>
+<svg class="escena" viewBox="0 0 1440 560" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 120c60-30 90-10 140-24s80-34 130-16 90 4 140-12 100-14 150 6 80 20 140 2 110-30 170-8 100 12 160-6 120-10 170 8 160 6 240-14v140H0z" fill="var(--lejos)"/><path d="M0 196h1440v364H0z" fill="var(--agua)"/>
+<g fill="var(--brillo)" opacity=".85" id="br"></g>
+<g id="ar" fill="var(--medio)"></g>
+<g class="bote"><path d="M566 372c70 26 300 26 372 0-20 32-90 46-186 46s-166-14-186-46z" fill="#ff6a3d"/><path d="M566 372c70 26 300 26 372 0-8 13-22 23-44 30-90 10-200 10-290 0-20-8-32-18-38-30z" fill="#ff8b66"/><path d="M640 392c0-46 12-66 30-66s32 18 34 66zM790 392c0-46 12-66 30-66s32 18 34 66z" fill="var(--cerca)"/><path d="M648 392c0-34 8-48 22-48s24 14 26 48zM798 392c0-34 8-48 22-48s24 14 26 48z" fill="#ffc93c"/><circle cx="671" cy="306" r="18" fill="var(--cerca)"/><circle cx="821" cy="306" r="18" fill="var(--cerca)"/><path d="M646 302c12-22 40-22 52 0zM796 302c12-22 40-22 52 0z" fill="#fff4dd"/><path d="M596 300l150 84M746 300l150 84" stroke="var(--cerca)" stroke-width="7" stroke-linecap="round"/><path d="M572 282c18 0 30 8 34 22-18 4-32-4-34-22zM920 402c-18 0-30-8-34-22 18-4 32 4 34 22zM722 282c18 0 30 8 34 22-18 4-32-4-34-22zM770 402c-18 0-30-8-34-22 18-4 32 4 34 22z" fill="#fff4dd"/><path d="M590 428c100 16 220 16 326 0-60 26-260 26-326 0z" fill="var(--cerca)" opacity=".3"/></g>
+<g stroke="var(--cerca)" stroke-width="9" stroke-linecap="round" fill="none" id="ju"></g></svg>
+<header><span>Río Adentro</span><a href="#dudas">Dudas</a></header>
+<div class="dicho"><h1>¿A qué hora<br><i>es tu río?</i></h1><p>Kayak guiado por los arroyos del Delta donde no entra la lancha, desde Tigre.</p></div>
+<div class="elige"><div class="horas" id="h"><button aria-pressed="true"><b>6:30</b>Amanecer</button><button aria-pressed="false"><b>11:00</b>Mediodía</button><button aria-pressed="false"><b>20:30</b>Luna llena</button></div><p class="que" id="q" role="status"></p><a class="boton" href="#dudas" id="b"></a></div></section>
+<section class="dudas" id="dudas"><div><h2>Nunca remé</h2><p>La mitad del grupo tampoco. Practicamos quince minutos en el muelle, los kayaks son dobles y estables, y vamos ocho como máximo.</p></div><div><h2>¿Y si llueve?</h2><p>Con lluvia suave salimos igual. Con viento o tormenta te avisamos la noche anterior y elegís otra fecha.</p></div><div><h2>¿Qué llevo?</h2><p>Ropa que se pueda mojar. El kayak, el chaleco y la bolsa seca los ponemos nosotros. Nos vemos en el Puerto de Frutos.</p></div></section>
+<script>
+const S=[['El río quieto y las garzas. Tres horas, y volvés a la hora del desayuno.','Reservar por $38.000'],['Remamos hasta una isla y almorzamos abajo de los ceibos. Cinco horas, con el almuerzo incluido.','Reservar por $62.000'],['Una vez por mes, sin linternas: alcanza con la luna. Dos horas y media.','Reservar por $45.000']],el=i=>document.getElementById(i)
+let s=11;const r=()=>(s=s*16807%2147483647)/2147483647
+el('ar').innerHTML=[...Array(34)].map((_,i)=>{const lado=i%2,x=lado?1440-r()*r()*520:r()*r()*520,k=34+r()*38;return`<ellipse cx="${x}" cy="${206-k*.7}" rx="${k}" ry="${k*.95}"/><path d="M${x-5} ${206-k*.7}h10v${k}h-10z"/>`}).join('')+'<path d="M0 190h560c-60 22-300 34-560 30zM1440 190H900c60 22 280 34 540 30z"/>'
+el('br').innerHTML=[...Array(26)].map((_,i)=>{const y=214+i*13,w=40+r()*150;return`<rect x="${1000-w/2+(r()-.5)*110}" y="${y}" width="${w}" height="${3+i*.16}" rx="2"/>`}).join('')
+el('ju').innerHTML=[...Array(30)].map((_,i)=>{const x=i%2?1450-r()*240:r()*240-10,h=120+r()*190,c=(r()-.5)*70;return`<path d="M${x} 570q${c*.2} ${-h*.6} ${c} ${-h}"/>${i%3?'':`<path d="M${x+c} ${570-h}l${c*.12} -38" stroke-width="20"/>`}`}).join('')
+function pone(i){el('d').dataset.h=i;[...el('h').children].forEach((b,k)=>b.setAttribute('aria-pressed',k===i));el('q').textContent=S[i][0];el('b').textContent=S[i][1]}
+el('h').onclick=e=>{const b=e.target.closest('button');if(b)pone([...el('h').children].indexOf(b))};pone(0)
+</script></body></html>

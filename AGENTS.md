@@ -7,6 +7,7 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 - `plugins/eva/hooks/register.tsx`: the mod. Hooks, tools (`mcp__eva__*`), `/eva`, meters, checkpoint.
 - `plugins/eva/hooks/stack.ts`: stack detection and stack → plugins catalog. Pure, no engine calls.
 - `plugins/eva/hooks/look.ts`: dark theme, the same night as the site (`.eva/design/design.md`). `make-colors.js` is generated: never edit it.
+- `plugins/eva/hooks/character.ts`: EVA's character and her four moods. The site draws the same body and faces in `page.html`, moved by `site/assets/eva.js`: change both.
 - `plugins/eva/hooks/register.test.ts`: tests (`claude-code/testing`).
 - `plugins/eva/browser/check.mjs`: opens a local page in the installed browser and reports what is broken. The `check_screen` tool runs it and `hooks/screen.ts` writes its report. Node only.
 - `plugins/eva/skills/<name>/`: on-demand skills. `design` has `references/`: concrete examples there get copied literally, so keep them away from common products.
@@ -21,7 +22,7 @@ EVA is a Claude Code mod (plugin with a hooks module). This repo is also the loc
 ## Commands
 - Tests: `claude plugin test plugins/eva` (must pass with no failures). CI runs them on Linux: in tests use paths like `/p/...`, never `C:/...`.
 - Screen check tests: `node --test plugins/eva/browser/check.test.mjs` (needs Chrome, Edge or Chromium).
-- Evals: `claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__generate_image Edit Write`. They use the usage limit: run them when the rules, skills or tool descriptions change, with `--case <name>` for one. No Bash in `allowed_tools`: Windows has no sandbox for it and the run is refused.
+- Evals: `claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__generate_image mcp__eva__check_screen Edit Write`. They use the usage limit: run them when the rules, skills or tool descriptions change, with `--case <name>` for one. No Bash in `allowed_tools`: Windows has no sandbox for it and the run is refused.
 - Benchmarks: `node benchmarks/run.mjs` before a release that changes rules, skills or tools, with `--only <case>` for what the change affects (a full run can use up the 5-hour limit); copy its table to the changelog.
 - Bump `version` in `plugins/eva/.claude-plugin/plugin.json` on each release and add `changelog/<version>.md` (CI fails without it).
 - Check the changelog: `node .github/scripts/changelog.mjs`.

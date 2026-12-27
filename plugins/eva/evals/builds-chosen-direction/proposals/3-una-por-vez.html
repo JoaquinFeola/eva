@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ronda · Hoy (Una por vez)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Work+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#1C3024; --bg-2:#25402F; --cream:#F3ECDD; --cream-quiet:#B9C4B4; --line:#3A5745;
+  --clay:#E08A5C; --on-clay:#24170F;
+  --serif:"DM Serif Display",Georgia,serif; --sans:"Work Sans","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{background:var(--bg);color:var(--cream);font:16px/1.5 var(--sans);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.page{min-height:100%;display:grid;grid-template-rows:auto 1fr auto auto;position:relative}
+header{display:flex;justify-content:space-between;padding:20px;position:relative;z-index:2}
+.brand{font:22px var(--serif)}
+.count{color:var(--cream-quiet);font-variant-numeric:tabular-nums}
+.count b{color:var(--cream);font-weight:600}
+.ticks{display:flex;gap:4px;padding:0 20px;position:relative;z-index:2}
+.ticks i{flex:1;height:4px;border-radius:2px;background:var(--line);transition:background .3s}
+.ticks i.on{background:var(--clay)}
+.card{position:relative;padding:40px 20px 24px;display:flex;flex-direction:column;justify-content:flex-end;min-height:52vh}
+.leaf{position:absolute;right:-100px;top:-40px;width:330px;height:auto;z-index:0;rotate:16deg;transition:transform .5s cubic-bezier(.3,.7,.3,1),opacity .3s}
+.where{color:var(--clay);font-weight:600;position:relative}
+h1{font:400 56px/1 var(--serif);margin:8px 0 12px;position:relative;max-width:11ch}
+.meta{color:var(--cream-quiet);font-size:18px;position:relative}
+.note{display:inline-block;margin-top:12px;border-left:3px solid var(--clay);padding-left:12px;color:var(--cream);font-size:17px;position:relative}
+.act{padding:0 20px 20px;position:relative;z-index:2}
+.go{all:unset;box-sizing:border-box;width:100%;min-height:76px;border-radius:14px;background:var(--clay);color:var(--on-clay);font:600 22px var(--sans);display:flex;align-items:center;justify-content:center;gap:12px;cursor:pointer;transition:transform .1s}
+.go:active{transform:scale(.98)}
+.go:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+.skip{all:unset;display:block;margin:8px auto 0;padding:12px 16px;color:var(--cream-quiet);cursor:pointer;min-height:20px}
+.skip:focus-visible{outline:2px solid var(--cream);border-radius:6px}
+.after{background:var(--bg-2);padding:20px 20px 40px}
+.after h2{font:400 22px var(--serif);margin-bottom:8px}
+.after ol{list-style:none;padding:0}
+.after li{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line);font-size:17px}
+.after li span{color:var(--cream-quiet);font-size:15px;text-align:right}
+.after li.now{color:var(--clay);font-weight:600}
+.after li.done{color:var(--cream-quiet);text-decoration:line-through}
+.fin{display:none}
+@media (min-width:900px){
+  .page{grid-template-columns:7fr 4fr;grid-template-rows:auto auto 1fr auto;min-height:100vh}
+  header,.ticks,.card,.act{grid-column:1}
+  header{padding:40px 56px 20px}.ticks{padding:0 56px}
+  .card{padding:56px;min-height:0}
+  .act{padding:0 56px 56px;max-width:560px}
+  h1{font-size:112px;max-width:9ch}
+  .leaf{width:560px;right:-150px;top:-30px}
+  .after{grid-column:2;grid-row:1/5;padding:48px 40px;position:relative;z-index:2}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header><span class="brand">Ronda</span><span class="count" id="count"></span></header>
+  <div class="ticks" id="ticks" aria-hidden="true"></div>
+  <section class="card" aria-live="polite">
+    <svg class="leaf" id="leaf" viewBox="0 0 300 380" aria-hidden="true"></svg>
+    <div class="where" id="where"></div>
+    <h1 id="name"></h1>
+    <div class="meta" id="meta"></div>
+    <div class="note" id="note"></div>
+  </section>
+  <div class="act">
+    <button class="go" id="go">Listo, regada</button>
+    <button class="skip" id="skip">Dejar para después</button>
+  </div>
+  <aside class="after"><h2>La ronda de hoy</h2><ol id="queue"></ol></aside>
+</div>
+<script>
+const plants=[
+ {s:"Invernadero 1",n:"Potus",m:"30 macetas · 1 L cada una",d:"8:10",w:.55,h:105},
+ {s:"Invernadero 1",n:"Monstera deliciosa",m:"24 macetas · 2 L cada una",w:.95,h:128},
+ {s:"Invernadero 1",n:"Helecho Boston",m:"18 colgantes",note:"Rociar también las hojas",w:.35,h:96},
+ {s:"Invernadero 2",n:"Ficus lyrata",m:"12 macetas · 3 L cada una",w:.8,h:118},
+ {s:"Invernadero 2",n:"Calathea",m:"15 macetas",note:"Agua sin cloro, del bidón azul",w:.7,h:140},
+ {s:"Exterior",n:"Lavanda",m:"40 macetas · poca agua",d:"7:45",w:.25,h:90},
+ {s:"Exterior",n:"Rosales",m:"22 macetas",note:"Al pie, sin mojar las hojas",w:.6,h:112},
+ {s:"Exterior",n:"Jazmín",m:"16 macetas · 1 L cada una",w:.5,h:100},
+];
+let order=plants.map((_,i)=>i);
+const $=id=>document.getElementById(id);
+function now(){const t=new Date();return t.getHours()+":"+String(t.getMinutes()).padStart(2,"0")}
+function leaf(p){ // one leaf, shape from the plant: w = width, h = hue
+  const w=40+p.w*90, c1=`hsl(${p.h} 34% 33%)`, c2=`hsl(${p.h} 38% 25%)`, v=`hsl(${p.h} 26% 48%)`;
+  let veins="";for(let k=1;k<6;k++){const y=70+k*48,x=w*Math.sin(Math.PI*(y-20)/340)*.8;
+    veins+=`<path d="M150 ${y} Q${150-x*.45} ${y-10} ${150-x} ${y-52}" /><path d="M150 ${y} Q${150+x*.45} ${y-10} ${150+x} ${y-52}" />`;}
+  return `<path fill="${c1}" d="M150 20 C${150+w*1.25} 90 ${150+w*1.1} 280 150 360 C${150-w*1.1} 280 ${150-w*1.25} 90 150 20Z"/>
+   <path fill="${c2}" d="M150 20 C${150+w*1.25} 90 ${150+w*1.1} 280 150 360Z"/>
+   <g fill="none" stroke="${v}" stroke-width="2.5" stroke-linecap="round"><path d="M150 26 L150 372"/>${veins}</g>`;
+}
+function render(){
+  const pend=order.filter(i=>!plants[i].d), done=plants.length-pend.length;
+  $("count").innerHTML=`<b>${done}</b> de ${plants.length} regadas`;
+  $("ticks").innerHTML=plants.map((p,i)=>`<i class="${i<done?"on":""}"></i>`).join("");
+  const p=plants[pend[0]];
+  if(p){$("where").textContent=p.s;$("name").textContent=p.n;$("meta").textContent=p.m;
+    $("note").textContent=p.note||"";$("note").style.display=p.note?"inline-block":"none";
+    $("leaf").innerHTML=leaf(p);$("go").style.display=$("skip").style.display="";}
+  else{$("where").textContent="Hoy";$("name").textContent="Todo regado";$("meta").textContent="Mañana vuelve la ronda.";
+    $("note").style.display="none";$("leaf").innerHTML="";$("go").style.display=$("skip").style.display="none";}
+  $("queue").innerHTML=order.map(i=>{const q=plants[i];return `<li class="${q.d?"done":(i===pend[0]?"now":"")}">${q.n}<span>${q.d||(i===pend[0]?"Ahora":q.s)}</span></li>`}).join("");
+}
+function swap(){const l=$("leaf");l.style.transform="translateX(60px) rotate(8deg)";l.style.opacity=0;
+  setTimeout(()=>{render();l.style.transform="";l.style.opacity=1},220);}
+$("go").onclick=()=>{const i=order.find(i=>!plants[i].d);plants[i].d=now();swap();};
+$("skip").onclick=()=>{const i=order.find(i=>!plants[i].d);order=order.filter(x=>x!==i).concat(i);swap();};
+render();
+</script>
+</body>
+</html>

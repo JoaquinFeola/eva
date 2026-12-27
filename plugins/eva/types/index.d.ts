@@ -13,8 +13,11 @@ export type Meters = {
   at: number
 }
 
+// What EVA's character shows: idle or waiting for an answer, a turn running, something failed, a turn just finished.
+export type Mood = 'waiting' | 'working' | 'tangled' | 'done'
+
 declare module 'claude-code' {
   interface PluginState {
-    eva: { meters: Meters | null }
+    eva: { meters: Meters | null; mood: Mood }
   }
 }
