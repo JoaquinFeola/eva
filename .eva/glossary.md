@@ -14,3 +14,4 @@
 | verificación de pantalla | Abrir una pantalla en un navegador, recorrer sus estados y la acción principal, y corregir lo que falla antes de cerrar (2.0). | testeo, QA, chequeo visual |
 | dirección de diseño | Propuesta de estilo dibujada con una pantalla real del producto, para elegir antes de construir (2.1). | mockup, tema, variante |
 | versión de diseño | Estado aprobado del diseño de un proyecto, guardado en `.eva/design/vN/` con capturas y motivo (2.1). | release, tema |
+| el personaje | EVA dibujada como un ovillo con moño, en la página y en Claude Code. Cambia de gesto según el estado. | mascota, avatar, muñeco |

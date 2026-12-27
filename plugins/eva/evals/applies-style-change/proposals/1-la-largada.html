@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnos · la largada</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:ital,wdth,wght@0,62..125,400;0,62..125,600;1,62..125,800;1,62..125,900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --largada: #ff4f1f; --sobre-largada: #1a0b05; --agua: #f4f1ea; --texto: #14181a; --tenue: #4d5659;
+  --linea: #d9d3c6; --aviso: #b3261e;
+  --chico: 0.9375rem; --base: 1.0625rem; --fila: 1.5rem; --titulo: 2rem;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--agua); color: var(--texto); font: var(--base)/1.45 Archivo, "Arial Narrow", sans-serif; font-variant-numeric: tabular-nums; }
+.pagina { min-height: 100vh; display: grid; grid-template-columns: 1fr; }
+
+/* La largada: el campo de color con la próxima salida */
+.largada { position: relative; overflow: hidden; background: var(--largada); color: var(--sobre-largada); padding: 1.5rem 1.5rem 2.5rem; }
+.largada::after { content: ""; position: absolute; inset: 0 -20% 0 auto; width: 55%; background: repeating-linear-gradient(-62deg, transparent 0 22px, rgba(255,255,255,.14) 22px 30px); pointer-events: none; }
+.club { margin: 0 0 3rem; font-weight: 600; font-size: var(--chico); }
+.largada h2 { margin: 0; font-size: var(--fila); font-weight: 600; font-stretch: 100%; }
+.hora { position: relative; z-index: 1; display: block; margin: .25rem 0 .5rem -.06em; font-style: italic; font-weight: 900; font-stretch: 125%; font-size: clamp(6rem, 30vw, 17rem); line-height: .85; letter-spacing: -.04em; }
+.quien { position: relative; z-index: 1; margin: 0; font-size: var(--titulo); font-weight: 800; font-style: italic; font-stretch: 110%; line-height: 1.1; }
+.quien span { display: block; font-size: var(--fila); font-weight: 400; font-style: normal; font-stretch: 100%; }
+.falta { position: relative; z-index: 1; display: inline-block; margin-top: 1.5rem; padding: .5rem .875rem; background: var(--sobre-largada); color: var(--largada); font-weight: 600; }
+
+/* La lista de largada */
+.lista { padding: 2rem 1.5rem 3rem; }
+.lista h1 { margin: 0 0 1.5rem; font-size: var(--titulo); font-style: italic; font-weight: 900; font-stretch: 115%; line-height: 1; }
+ol { list-style: none; margin: 0; padding: 0; counter-reset: carril; }
+li { counter-increment: carril; display: grid; grid-template-columns: 3.5rem 5rem 1fr; align-items: baseline; gap: 0 1rem; padding: 1rem 0; border-top: 2px solid var(--texto); }
+li:last-child { border-bottom: 2px solid var(--texto); }
+li::before { content: counter(carril); font-style: italic; font-weight: 900; font-stretch: 125%; font-size: 2.75rem; line-height: .8; color: transparent; -webkit-text-stroke: 2px var(--texto); }
+li.ahora::before { color: var(--largada); -webkit-text-stroke: 0; }
+.h { font-weight: 800; font-style: italic; font-size: var(--fila); }
+.bote { font-weight: 800; font-size: var(--fila); font-stretch: 110%; line-height: 1.15; }
+.bote small { display: block; font-weight: 400; font-size: var(--base); font-stretch: 100%; color: var(--tenue); }
+.aviso { grid-column: 3; margin-top: .5rem; color: var(--aviso); font-weight: 600; font-size: var(--chico); }
+.aviso::before { content: "⚠ "; }
+a.boton { display: inline-flex; align-items: center; min-height: 44px; margin-top: 2rem; padding: 0 1.25rem; background: var(--texto); color: var(--agua); font-weight: 800; font-style: italic; text-decoration: none; }
+a:focus-visible { outline: 3px solid var(--largada); outline-offset: 3px; }
+
+@media (min-width: 900px) {
+  .pagina { grid-template-columns: 1.1fr 1fr; }
+  .largada { padding: 2.5rem 3rem; display: flex; flex-direction: column; justify-content: center; }
+  .largada .club { position: absolute; top: 2.5rem; left: 3rem; }
+  .hora { font-size: min(15vw, 15rem); }
+  .falta { align-self: flex-start; }
+  .lista { padding: 4rem 3.5rem; align-self: center; }
+  li { grid-template-columns: 4.5rem 6rem 1fr; }
+  li::before { font-size: 3.5rem; }
+}
+</style>
+<div class="pagina">
+  <section class="largada" aria-label="Próxima salida">
+    <p class="club">Club de remo · Secretaría</p>
+    <h2>Próxima salida</h2>
+    <strong class="hora">7:30</strong>
+    <p class="quien">Aurora<span>Paula Ríos, single</span></p>
+    <span class="falta">Sale en 25 minutos</span>
+  </section>
+  <main class="lista">
+    <h1>Turnos de hoy</h1>
+    <ol>
+      <li class="ahora"><span class="h">7:30</span><span class="bote">Aurora<small>Paula Ríos</small></span></li>
+      <li><span class="h">9:00</span><span class="bote">Ñandú<small>Iván Sosa</small></span><span class="aviso">Ñandú está en reparación. Hay que darle otro bote.</span></li>
+      <li><span class="h">10:30</span><span class="bote">Tero<small>Lucía Benítez y Mateo Paz</small></span></li>
+      <li><span class="h">17:00</span><span class="bote">Carpincho<small>Escuela de remo, grupo inicial</small></span></li>
+      <li><span class="h">18:30</span><span class="bote">Aurora<small>Diego Ferreyra</small></span></li>
+    </ol>
+    <a class="boton" href="#">Anotar un turno</a>
+  </main>
+</div>
+</html>

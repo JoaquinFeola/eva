@@ -1,6 +1,7 @@
-import { expect, test } from 'claude-code/testing'
+import { expect, mock, test } from 'claude-code/testing'
 import type { On } from 'claude-code'
 
+import { MOOD_TEXT, character } from './character'
 import { CATALOG, STACK_IDS, cacheLeft, detectStack, missingMcps, missingPlugins, cloudflareAccountsConfig, parseCloudflare, parseCloudflareAccounts, parseGemini, parseTokens, parseWranglerToken, splitNeurons, usageLine, cloudflareCurlConfig, statusLine, toMeters, until } from './register'
 import { CHECK_HEADER, CHECK_NOTICE, checkAnswer, isScreenFile, parseScreenAnswer, screenReport } from './screen'
 
@@ -73,6 +74,25 @@ test('prompt.context carries state, checkpoint and glossary', async ($, on) => {
   expect(eva).toContain('look.ts')
   expect(eva).toContain('| EVA | the mod |')
 })
+
+for (const saved of [true, false]) {
+  test(`a project ${saved ? 'with' : 'without'} a saved design ${saved ? 'points to it' : 'does not mention it'}`, async ($, on) => {
+    const { hooks } = disk({
+      '.eva/state.md': '## Doing\nx',
+      ...(saved ? { '.eva/design/design.md': '# Design v1\nWarm paper, one red' } : {}),
+    })
+    on('fs.exists', hooks.exists)
+    on('fs.read', hooks.read)
+    on('settings.read', () => ({ value: {} }))
+    on('prompt.context', () => ({ blocks: [] }))
+
+    const { blocks } = await $.prompt.context({ blocks: [] })
+    const eva = blocks.find(one => one.name === 'eva')?.text ?? ''
+
+    expect(eva.includes('.eva/design/design.md')).toBe(saved)
+    expect(eva).not.toContain('Warm paper')
+  })
+}
 
 test('compaction saves the state to .eva/state.md', async ($, on) => {
   const { written, hooks } = disk({ '.git': '' })
@@ -1311,8 +1331,8 @@ test('a message sent while Claude works keeps the answer, and calling the tool c
 })
 
 test('isScreenFile takes what draws a web screen', () => {
-  for (const path of ['index.html', 'src/App.tsx', 'a/b.vue', 'app/theme.scss', 'views/home.blade.php']) expect(isScreenFile(path)).toBe(true)
-  for (const path of ['src/api.ts', 'README.md', 'src/App.test.tsx', 'tests/page.html', '.eva/x.html', '/tmp/x.html', 'C:/tmp/x.html', '../x.html', 'Button.stories.tsx']) expect(isScreenFile(path)).toBe(false)
+  for (const path of ['index.html', 'src/App.tsx', 'a/b.vue', 'app/theme.scss', 'views/home.blade.php', '.eva/design/proposals/home/1-tide.html']) expect(isScreenFile(path)).toBe(true)
+  for (const path of ['src/api.ts', 'README.md', 'src/App.test.tsx', 'tests/page.html', '.eva/x.html', '.eva/design/v1/x.html', '/tmp/x.html', 'C:/tmp/x.html', '../x.html', 'Button.stories.tsx']) expect(isScreenFile(path)).toBe(false)
 })
 
 test('checkAnswer reads only the question of EVA', () => {
@@ -1357,3 +1377,58 @@ test('screenReport groups places and names what was left out', () => {
     expect(parseScreenAnswer(bad)).toBe(undefined)
   }
 })
+
+test('the character shows what the session is doing, on every surface', async ($, on) => {
+  const { hooks } = disk({ '.git': '' })
+  on('fs.exists', hooks.exists)
+  on('fs.read', hooks.read)
+  on('fs.write', hooks.write)
+  const clock = mock.clock(on)
+  on('session.id', () => ({ value: 's' }))
+  on('turn.start', (_, e) => ({ turnId: e.turnId }))
+  on('turn.complete', (_, e) => ({ text: e.answer }))
+  let seen = ''
+  on('tool.call', async (_, e) => {
+    if (e.tool === 'AskUserQuestion') {
+      seen = await face()
+    }
+
+    return { result: {}, isError: (e as { command?: string }).command === 'fail' } as never
+  })
+  const band = { plugin: 'eva', component: 'AbovePrompt', requestId: 'band', props: { hasSurvey: false } }
+  const face = async () => {
+    const ui = await $.ui.mount({ ...band, surface: 'terminal' } as never)
+    const text = (await ui.find({ type: 'Text' }))?.text ?? ''
+    await ui.unmount()
+
+    return text
+  }
+  const end = (more: object) => $.turn.complete({ answer: 'x', turnId: 't', reason: 'answer', durationMs: 1, ...more } as never)
+
+  expect(await face()).toBe(MOOD_TEXT.waiting.face)
+  await $.turn.start({ text: 'x', turnId: 't' })
+  expect(await face()).toBe(MOOD_TEXT.working.face)
+  await $.tool.call({ tool: 'Bash', command: 'fail' })
+  expect(await face()).toBe(MOOD_TEXT.tangled.face)
+  await $.tool.call({ tool: 'Bash', command: 'ls' })
+  expect(await face()).toBe(MOOD_TEXT.working.face)
+  await $.tool.call({ tool: 'Bash', command: 'fail', agentId: 'sub' } as never)
+  expect(await face()).toBe(MOOD_TEXT.working.face)
+  await $.tool.call({ tool: 'AskUserQuestion', questions: [] } as never)
+  expect(seen).toBe(MOOD_TEXT.waiting.face)
+  expect(await face()).toBe(MOOD_TEXT.working.face)
+  await end({})
+  expect(await face()).toBe(MOOD_TEXT.done.face)
+  await clock.advance(8_000)
+  expect(await face()).toBe(MOOD_TEXT.waiting.face)
+  await $.turn.start({ text: 'x', turnId: 't' })
+  await end({ reason: 'error', answer: '' })
+  expect(await face()).toBe(MOOD_TEXT.tangled.face)
+
+  for (const surface of ['desktop', 'vscode', 'mobile'] as const) {
+    const ui = await $.ui.mount({ ...band, surface } as never)
+    expect((await ui.find({ type: 'Svg' }))?.props).toMatchObject({ alt: MOOD_TEXT.tangled.alt, source: character('tangled') })
+    await ui.unmount()
+  }
+})
+

@@ -32,8 +32,10 @@ Open a new session in your project. EVA is written for Opus as the main model an
 | Context limit | Set per project: 350k tokens by default, 200k minimum. |
 | Meters | Context, 5-hour and weekly usage, and cache, above the prompt and in the status line. |
 | Skills | `eva:product` before planning, `eva:design` before interface work, `eva:copy` before text people read. They load only when needed. |
+| Design | Before the first screen, Claude draws three directions of it and you choose by looking: one, a mix, or something else. The choice is saved in `.eva/design/` with the reasons and a copy of every version you approve, and new screens are built with it. If the project already has screens, it writes down their look and asks you to confirm it. |
 | Images | `generate_image` with Cloudflare, Codex or Gemini. EVA asks which one on every request, and Claude can also draw it as SVG or code. Codex and Gemini can start from an image you already have. |
 | Screen check | When a request changes a web screen, Claude asks before starting whether to check it at the end. If you say yes, it opens the screen, goes through its states and main action, and fixes what fails. |
+| EVA, the character | A ball of yarn that keeps the thread of your work, above the prompt. Her face shows if she is waiting for you, working, stuck on an error or done. In a terminal she is a text face. |
 | Theme | A night look in the desktop app: stars, hills and a house with its light on. |
 
 ## Commands
@@ -50,6 +52,7 @@ Open a new session in your project. EVA is written for Opus as the main model an
 | --- | --- | --- |
 | `eva.json` | Yes | Scale, stack, image and screen check settings. |
 | `.eva/state.md`, `decisions.md`, `glossary.md`, `specs/` | Yes | The project memory. |
+| `.eva/design/` | Yes | The design in force (`design.md`), its history, each approved version and the drawn directions. |
 | `.claude/settings.json` | Yes | Context limit and the project's plugins. |
 | `.eva/checkpoint.json`, `.eva/local.json` | No, already ignored | What happened last and what this machine installed. |
 
@@ -58,6 +61,8 @@ Open a new session in your project. EVA is written for Opus as the main model an
 It needs Node and Chrome, Edge or Chromium installed, and it only opens pages on your computer: `localhost` or an `.html` file of the project. It looks at the screen at phone and desktop width and reports console errors, failed requests, content that does not fit, buttons that are hard to tap, controls without a name and steps that do not work.
 
 It runs without a window or your graphics card, one check at a time per session, and does not start with less than 1 GB of free memory (macOS does not report this reliably, so there it is not checked).
+
+When Claude draws directions for you to choose from, the question is about the drawings: with a yes, it looks at them and fixes them before showing them to you.
 
 If you said yes and the screen changed after the last check, or was never checked, EVA says so under the answer. To stop the question in a project, set this in `eva.json`; you can still ask for a check in your request:
 
@@ -96,7 +101,7 @@ node .github/scripts/changelog.mjs       # changelog format
 Evals check how Claude behaves with EVA and without it. They call the model, so they use your limit:
 
 ```bash
-claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__generate_image Edit Write
+claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__generate_image mcp__eva__check_screen Edit Write
 ```
 
 [benchmarks](benchmarks/README.md) compares Claude with EVA and without it, version by version:
@@ -105,10 +110,10 @@ claude plugin eval plugins/eva --scaffold --no-publish --allow-tools mcp__eva__g
 node benchmarks/run.mjs
 ```
 
-The site ([joaquinfeola.github.io/eva](https://joaquinfeola.github.io/eva/)) is in English and Spanish, built from this README, `changelog/`, `benchmarks/` and their Spanish versions (`README.es.md`, `changelog/es/`, `benchmarks/README.es.md`). The site's own text is in `site/i18n.mjs`. To build and preview it locally, then open `site/dist/index.html`:
+The site ([joaquinfeola.github.io/eva](https://joaquinfeola.github.io/eva/)) is in English and Spanish, built from this README, `changelog/`, `benchmarks/` and their Spanish versions (`README.es.md`, `changelog/es/`, `benchmarks/README.es.md`). The site's own text is in `site/i18n.mjs`, with what EVA says out loud. After changing one of her lines, record it again with `node site/voice.mjs`: it uses your `npx wrangler login` and about 1,000 of Cloudflare's 10,000 free daily neurons. To build and preview it locally, then open `site/dist/index.html`:
 
 ```bash
-node --test site/build.test.mjs
+node --test site/build.test.mjs site/eva.test.mjs
 node site/build.mjs
 ```
 

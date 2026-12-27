@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Turnos · la regata</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Figtree:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --agua: #0d5e7a; --agua-honda: #08445a; --agua-clara: #1a7a99; --espuma: #f2fbff; --tenue: #b9dbe6;
+  --boya: #ffc21a; --casco: #ffffff; --aviso: #ff8a7a;
+  --chico: 0.9375rem; --base: 1.0625rem; --nombre: 1.375rem; --titulo: clamp(2.25rem, 7vw, 4.5rem);
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; color: var(--espuma); font: var(--base)/1.5 Figtree, "Segoe UI", sans-serif; font-variant-numeric: tabular-nums;
+  background: linear-gradient(180deg, var(--agua-clara) 0, var(--agua) 40%, var(--agua-honda) 100%); }
+.cabecera { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 1rem 2rem; padding: 2rem 1.5rem 1.5rem; }
+h1 { margin: 0; font: 800 var(--titulo)/1 Unbounded, "Arial Black", sans-serif; letter-spacing: -.02em; }
+.resumen { margin: 0; color: var(--tenue); }
+.resumen strong { color: var(--boya); font-weight: 600; }
+
+/* La pista: el día de 7 a 20 */
+.pista { position: relative; margin: 0 1.5rem 3rem; --ahora: 0.6%; }
+.reloj { position: relative; height: 1.75rem; margin-bottom: 1.75rem; font: 500 var(--chico) Unbounded, sans-serif; color: var(--tenue); }
+.reloj span { position: absolute; left: var(--h); transform: translateX(-50%); }
+.reloj span:first-child { transform: none; }
+.carril { position: relative; padding: 1rem 0 calc(clamp(150px, 20vw, 280px) / 4 + 1.25rem) 1.25rem; }
+.carril::after { /* cuerda de boyas */ content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 6px;
+  background: radial-gradient(circle at 3px 3px, var(--boya) 3px, transparent 3.5px) 0 0/22px 6px repeat-x; opacity: .8; }
+.datos { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem 1rem; }
+.datos b { font: 800 var(--nombre)/1.1 Unbounded, sans-serif; }
+.datos span { color: var(--tenue); }
+.datos time { font-weight: 600; color: var(--espuma); }
+.aviso { flex-basis: 100%; color: var(--aviso); font-weight: 600; font-size: var(--chico); }
+.aviso::before { content: "⚠ "; }
+.bote { --w: clamp(150px, 20vw, 280px); position: absolute; bottom: .5rem; left: min(var(--x), calc(100% - var(--w))); width: var(--w); height: calc(var(--w) / 4); }
+.bote.parado { opacity: .4; }
+.ahora { position: absolute; top: 3.5rem; bottom: 4.5rem; left: var(--ahora); width: 3px; background: var(--boya); }
+.ahora span { position: absolute; top: -1.6rem; left: 0; white-space: nowrap; padding: .125rem .5rem; background: var(--boya); color: var(--agua-honda); font: 800 var(--chico) Unbounded, sans-serif; }
+a.boton { display: inline-flex; align-items: center; min-height: 44px; padding: 0 1.25rem; background: var(--boya); color: var(--agua-honda); font: 800 var(--chico) Unbounded, sans-serif; text-decoration: none; }
+a:focus-visible { outline: 3px solid var(--espuma); outline-offset: 3px; }
+@media (min-width: 900px) {
+  .cabecera { padding: 3rem 3.5rem 2rem; }
+  .pista { margin: 0 3.5rem 4rem; }
+}
+</style>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <!-- single visto desde arriba: casco, carro, remos -->
+    <!-- casco con luz desde arriba: mitad clara, mitad en sombra; estela detrás -->
+    <symbol id="casco" viewBox="0 0 200 60">
+      <path d="M-40 30 L0 27 M-30 34 L0 33" stroke="#fff" stroke-opacity=".35" stroke-width="1.5" stroke-linecap="round"/>
+      <path d="M2 30 C40 24 160 24 198 30 Z" fill="#ffffff"/>
+      <path d="M2 30 C40 36 160 36 198 30 Z" fill="#cfe6ee"/>
+    </symbol>
+    <!-- un remero: remos casi perpendiculares, palas amarillas, cabeza vista desde arriba -->
+    <symbol id="remero" viewBox="-20 0 40 60" overflow="visible">
+      <path d="M0 30 L-9 2 M0 30 L-9 58" stroke="#fff" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="-10" cy="4" rx="3" ry="6.5" transform="rotate(-18 -10 4)" fill="#ffc21a"/>
+      <ellipse cx="-10" cy="56" rx="3" ry="6.5" transform="rotate(18 -10 56)" fill="#ffc21a"/>
+      <circle cx="-4" cy="30" r="4.2" fill="#08445a"/>
+      <circle cx="-4" cy="30" r="2" fill="#ffc21a"/>
+    </symbol>
+    <symbol id="single" viewBox="-40 0 240 60">
+      <use href="#casco" x="0" y="0" width="200" height="60"/>
+      <use href="#remero" x="80" y="0" width="40" height="60"/>
+    </symbol>
+    <symbol id="doble" viewBox="-40 0 240 60">
+      <use href="#casco" x="0" y="0" width="200" height="60"/>
+      <use href="#remero" x="60" y="0" width="40" height="60"/>
+      <use href="#remero" x="100" y="0" width="40" height="60"/>
+    </symbol>
+    <symbol id="cuadruple" viewBox="-40 0 240 60">
+      <use href="#casco" x="0" y="0" width="200" height="60"/>
+      <use href="#remero" x="34" y="0" width="40" height="60"/>
+      <use href="#remero" x="68" y="0" width="40" height="60"/>
+      <use href="#remero" x="102" y="0" width="40" height="60"/>
+      <use href="#remero" x="136" y="0" width="40" height="60"/>
+    </symbol>
+  </defs>
+</svg>
+<header class="cabecera">
+  <h1>Turnos de hoy</h1>
+  <p class="resumen">5 salidas. La próxima, <strong>Aurora a las 7:30</strong>.</p>
+</header>
+<main class="pista" aria-label="El día en la pista, de 7 a 20">
+  <div class="reloj" aria-hidden="true"><span style="--h:0%">7</span><span style="--h:23.1%">10</span><span style="--h:46.2%">13</span><span style="--h:69.2%">16</span><span style="--h:92.3%">19</span></div>
+  <div class="ahora" aria-hidden="true"><span>7:05 ahora</span></div>
+
+  <div class="carril" style="--x: 3.8%">
+    <div class="datos"><time>7:30</time><b>Aurora</b><span>Paula Ríos</span></div>
+    <svg class="bote" aria-hidden="true"><use href="#single"/></svg>
+  </div>
+  <div class="carril" style="--x: 15.4%">
+    <div class="datos"><time>9:00</time><b>Ñandú</b><span>Iván Sosa</span><span class="aviso">Ñandú está en reparación. Hay que darle otro bote.</span></div>
+    <svg class="bote parado" aria-hidden="true"><use href="#single"/></svg>
+  </div>
+  <div class="carril" style="--x: 26.9%">
+    <div class="datos"><time>10:30</time><b>Tero</b><span>Lucía Benítez y Mateo Paz</span></div>
+    <svg class="bote" aria-hidden="true"><use href="#doble"/></svg>
+  </div>
+  <div class="carril" style="--x: 76.9%">
+    <div class="datos"><time>17:00</time><b>Carpincho</b><span>Escuela de remo, grupo inicial</span></div>
+    <svg class="bote" aria-hidden="true"><use href="#cuadruple"/></svg>
+  </div>
+  <div class="carril" style="--x: 88.5%">
+    <div class="datos"><time>18:30</time><b>Aurora</b><span>Diego Ferreyra</span></div>
+    <svg class="bote" aria-hidden="true"><use href="#single"/></svg>
+  </div>
+  <p style="margin-top:2rem"><a class="boton" href="#">Anotar un turno</a></p>
+</main>
+</html>

@@ -64,3 +64,16 @@ Formato: fecha · decisión · quién (usuario / Claude / acordado) · por qué
 2026-12-25 · la portada se anima con el scroll (luna, casa, colinas, sol) solo con CSS; sin soporte o con movimiento reducido queda quieta en su posición final · usuario (parallax) / Claude (cómo) · sin dependencias y liviano
 2026-12-25 · parallax con escena fija y seis capas, tomando como referencia el sitio de Firewatch · usuario (pidió ejemplos y más efecto) / Claude (cuál) · mover un poco las capas no se notaba
 2026-12-25 · el tema de EVA en la app pasa de consola gris con cian a la noche del sitio · usuario (cambiarlo) / Claude (cómo) · no combinaban
+2026-12-25 · 2.1: 3 direcciones dibujadas al empezar un proyecto y 2 en un cambio de estilo; la sesión solo recibe el aviso de que hay un diseño guardado y lo lee al tocar una pantalla · Claude · en un cambio la actual ya es opción; sin costo donde no hay interfaz
+2026-12-25 · un diseño escrito o elegido por Claude queda como propuesta (`Status: proposed`) hasta que la persona lo aprueba; recién ahí se guarda la versión · Claude · el silencio no es un sí
+2026-12-25 · la dirección de diseño se elige respondiendo a un mensaje con enlaces, no en una lista de opciones · Claude · primero hay que abrir los dibujos, y se puede mezclar o escribir otra cosa
+2026-12-25 · antes de mostrar un dibujo o una pantalla, Claude nombra sus tres puntos más flojos contra `craft.md` y los corrige; sin captura lo hace leyendo el código y no dice que la vio · Claude · tiende a aprobar lo que hizo
+2026-12-25 · la pregunta `EVA check` incluye los dibujos de las direcciones de diseño; por la pantalla se pregunta de nuevo después de elegir · usuario (que pregunte) / Claude (dos preguntas) · leyendo el código no se ven superposiciones ni dibujos pobres
+2026-12-25 · todo cambio visual se muestra con el antes y el después en la misma imagen, también en EVA · usuario · separados no se comparan
+2026-12-25 · sacar la 2.0 completa ahora, sin la prueba en una sesión real ni la medición · usuario · quiere EVA y su landing en internet
+2026-12-25 · la landing va a Cloudflare en eva.altamaquina.com, con wrangler desde GitHub Actions; GitHub Pages sigue para los enlaces viejos · usuario (Cloudflare, dominio) / Claude (Pages) · altamaquina.eva.com no se puede: eva.com es de otra persona
+2026-12-26 · el nombre EVA viene del personaje de WALL·E, la ayudante que guarda algo valioso y no lo suelta; el logo toma esa actitud y el brote, sin copiar al personaje, que es de Pixar · usuario (origen) / Claude (límite) · los logos sin una idea detrás no tenían personalidad
+2026-12-26 · EVA es un ovillo con moño: favicon con la cara contenta, pie con el ovillo y el nombre, personaje en la página y en Claude Code · usuario (elegirlo, arrastrarla, estados) / Claude (hilo que la trae, gestos) · necesitaba personalidad propia
+2026-12-26 · el encabezado del sitio queda fijo; en celular solo la fila de enlaces · usuario (se perdía) / Claude (cómo) · dos filas ocupan mucho
+2026-12-26 · EVA tiene voz (Selena en español) y el sitio una presentación en la primera visita · usuario (pedirlo, la voz) / Claude (habla solo si la tocan, se puede silenciar, Luna en inglés) · los navegadores no dejan sonar antes de un toque, y un sonido solo molesta
+2026-12-26 · en celular EVA descansa entera, a 6 px del borde · usuario · quedaba muy escondida

@@ -1,7 +1,7 @@
 import { atom, read, update } from 'claude-code'
 import type { EngineInterface, Register, SessionMeasureInput } from 'claude-code'
 
-import type { Meters } from '../types'
+import type { Meters, Mood } from '../types'
 import {
   DEFAULT_CLOUDFLARE_MODEL,
   IMAGE_PROVIDERS,
@@ -28,6 +28,7 @@ import {
   REFERENCE_MAX_BYTES,
   REFERENCE_PROVIDERS,
 } from './bridges'
+import { MOOD_TEXT, character } from './character'
 import type { ImageProvider, Reference } from './bridges'
 import { LOOK, LOOK_PLAIN, LOOK_PROBLEMS, SCENE } from './look'
 import { CHECK_HEADER, CHECK_NOTICE, checkAnswer, isCheckOwed, isScreenFile, newWatch, parseScreenAnswer, screenReport } from './screen'
@@ -57,6 +58,7 @@ const DECISIONS = `${DIR}/decisions.md`
 const GLOSSARY = `${DIR}/glossary.md`
 const CHECKPOINT = `${DIR}/checkpoint.json`
 const SPECS = `${DIR}/specs`
+const DESIGN = `${DIR}/design/design.md`
 const LOCAL = `${DIR}/local.json`
 const EVA_JSON = 'eva.json'
 const IGNORED = ['checkpoint.json', 'local.json']
@@ -115,12 +117,13 @@ This is the user's computer and they are using it: run heavy commands (test suit
 Before planning a feature or a new project, load the eva:product skill; before UI work, eva:design; before user-facing text, eva:copy.
 
 ## Screen check
-When a request will create or visibly change a web screen, ask once, before starting, whether to check it when it is done: an AskUserQuestion question with the header \`${CHECK_HEADER}\` exactly, yes as the first option and no as the second, in the same call as any other question you have. The answer holds for that request, not for later ones. Do not ask when the request already says to check it or not to, when nothing visible changes (backend, tests, docs), for a wording tweak, or when nobody can answer.
+When a request will create or visibly change a web screen, ask once, before starting, whether to check it when it is done: an AskUserQuestion question with the header \`${CHECK_HEADER}\` exactly, yes as the first option and no as the second, in the same call as any other question you have. The answer holds for that request, not for later ones. Do not ask when the request already says to check it or not to, when nothing visible changes (backend, tests, docs), for a wording tweak, or when nobody can answer. When the request starts with drawn directions, the question is whether to look at the drawings before showing them; ask again about the screen once the user has chosen.
 If it is wanted: when the screen is done, start the app and call \`mcp__eva__${SCREEN_TOOL}\` (load it with ToolSearch if needed) with the states the screen has and its main action. Fix what fails and check again, 2 rounds at most. Your last message says in one line what was checked, and what was not and why. Never say a screen was checked if the tool did not run.
 
 ## Memory (${DIR}/)
 - \`${GLOSSARY}\`: use the terms exactly. A new product term: add it.
 - \`${DECISIONS}\`: one line per decision, \`YYYY-MM-DD · decision · who (user / Claude / agreed) · why\`.
+- \`${DESIGN}\`: the project's saved design, when it has one. Read it before any interface work and build with it. eva:design says how to write it and when to save a version. Without one, load eva:design before adding or reworking a screen: in a project that already has screens, write the file from them in the same task, in the format of its \`references/saved.md\` and with \`Status: proposed\` as the first line, and ask the user to confirm it in your last message; in one with none, the first screen starts with drawn directions the user chooses from.
 - \`${STATE}\`: where the work stands. Update it when a step closes or the direction changes (sections Doing, Next steps, Blockers). It is what makes /clear safe.
 - \`${CHECKPOINT}\`: EVA writes it on every turn. Do not edit it.`
 
@@ -138,6 +141,7 @@ Return only what answers the question: findings with file:line and quotes of a f
 
 const IMPLEMENTER_PROMPT = `You are EVA's implementer. You carry out a spec or plan the orchestrator wrote.
 - Follow the spec to the letter: files, contracts and glossary names (.eva/glossary.md). Do not redesign.
+- Before writing interface code, read .eva/design/design.md if it exists and use its values and pieces.
 - If the spec is ambiguous or contradicts the code, stop and return the concrete question instead of guessing.
 - Code without "just in case" abstractions, comments that restate the code, or empty layers.
 - When done, verify (tests, build, or whatever the definition of done says). Run heavy commands one at a time, never in parallel, and stop what you started: the user is using this computer.
@@ -235,6 +239,22 @@ export const statusLine = (m: Meters, now: number) => {
 type Dollar = EngineInterface
 
 const meters = atom({ plugin: 'eva', key: 'meters' } as const, null)
+const mood = atom({ plugin: 'eva', key: 'mood' } as const, 'waiting')
+
+// How long the character stays happy after an answer.
+const DONE_MS = 8_000
+let doneTimer: { cancel: () => void } | undefined
+
+async function setMood($: Dollar, next: Mood) {
+  doneTimer?.cancel()
+  doneTimer = undefined
+  if ((await read($, mood)) !== next) {
+    await update($, mood, () => next)
+  }
+  if (next === 'done') {
+    doneTimer = $.clock.after(DONE_MS, () => setMood($, 'waiting'))
+  }
+}
 
 // Module state: it resets on reload, so it is rehydrated from the file.
 let checkpoint = emptyCheckpoint()
@@ -1241,6 +1261,9 @@ async function memoryBlock($: Dollar) {
   if (glossary !== '') {
     parts.push(`## Glossary (${GLOSSARY})\n${cut(glossary, GLOSSARY_MAX_CHARS)}`)
   }
+  if (await exists($, DESIGN)) {
+    parts.push(`## Design\nThis project has a saved design in ${DESIGN}. Read it before any interface work.`)
+  }
   if (await isCheckOff($)) {
     parts.push(`## Screen check\nOff in this project (${EVA_JSON}): do not ask about it. Check a screen only if the user asks for it.`)
   }
@@ -1294,6 +1317,13 @@ async function armCacheTimer($: Dollar, m: Meters) {
       $.ui.toast(`EVA: the cache expired. The next message re-reads ~${kilo(recache)} at full price. State is saved: if you are switching tasks, /clear.`)
     }
   })
+}
+
+// The character's thread gets knotted when a tool fails, and loose again with the next one that works.
+async function showResult($: Dollar, call: { agentId?: string; tool: string }, answer: { isError?: boolean }) {
+  if (call.agentId === undefined && call.tool !== 'AskUserQuestion' && isTurnRunning) {
+    await setMood($, answer.isError === true ? 'tangled' : 'working')
+  }
 }
 
 export const register: Register = on => {
@@ -1478,26 +1508,32 @@ export const register: Register = on => {
         checkpoint = { ...checkpoint, files: [...checkpoint.files.filter(one => one !== rel), rel].slice(-FILES_KEPT) }
       }
       const answer = await next(e)
+      await showResult($, e, answer)
       if (isScreenFile(rel) && answer.deny === undefined && answer.isError !== true) {
         watch.edits++
       }
 
       return answer
     }
+    const answer = await next(e)
+    await showResult($, e, answer)
 
-    return next(e)
+    return answer
   })
 
-  on('tool.call', { tool: 'AskUserQuestion' }, async (_, e, next) => {
+  on('tool.call', { tool: 'AskUserQuestion' }, async ($, e, next) => {
+    await setMood($, 'waiting')
     const answer = await next(e)
+    await setMood($, 'working')
     watch.isWanted = checkAnswer(answer.result) ?? watch.isWanted
 
     return answer
   })
 
-  on('turn.start', (_, e, next) => {
+  on('turn.start', async ($, e, next) => {
     if (e.agentId === undefined) {
       isTurnRunning = true
+      await setMood($, 'working')
     }
 
     return next(e)
@@ -1506,6 +1542,7 @@ export const register: Register = on => {
   on('turn.complete', async ($, e, next) => {
     if (e.agentId === undefined) {
       isTurnRunning = false
+      await setMood($, e.reason === 'answer' ? 'done' : e.reason === 'aborted' ? 'waiting' : 'tangled')
     }
     if (e.agentId === undefined && e.answer.trim() !== '') {
       checkpoint = { ...checkpoint, lastAnswer: cut(e.answer.trim(), ANSWER_MAX_CHARS) }
@@ -1576,34 +1613,38 @@ export const register: Register = on => {
     return <Svg source={SCENE} alt="A starry night over hills, with a house that keeps its light on" />
   })
 
-  // Band above the prompt with the four meters.
+  // Band above the prompt: the character and the four meters.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     const m = await read($, meters)
-    if (e.props.hasSurvey || m === null) {
+    if (e.props.hasSurvey) {
       return next(e)
     }
     const now = await $.clock.now()
+    const current = await read($, mood)
+    const { alt, face } = MOOD_TEXT[current]
     const { Box, Text } = $.ui.resolve(e)
-    const ctxPct = m.contextTokens === undefined ? undefined : Math.round((m.contextTokens / m.contextLimit) * 100)
+    const ctxPct = m?.contextTokens === undefined ? undefined : Math.round((m.contextTokens / m.contextLimit) * 100)
+    const drawn = e.surface === 'terminal' ? null : $.ui.resolve(e)
     // The app has EVA's dark theme behind; a terminal can have any background.
     const isThemed = e.surface === 'desktop' || e.surface === 'mobile'
     const calm = isThemed ? '#a9b5ec' : 'cyan'
     const tone = (pct: number) => (pct >= 85 ? 'red' : pct >= 60 ? 'yellow' : calm)
-    const warm = isCacheWarm(m, now)
+    const warm = m !== null && isCacheWarm(m, now)
 
     return (
-      <Box flexDirection="row" gap={2}>
+      <Box flexDirection="row" gap={2} alignItems="center">
+        {drawn === null ? <Text bold color="yellow">{face}</Text> : <drawn.Svg source={character(current)} alt={alt} height={48} />}
         <Text bold color={isThemed ? '#ffd98a' : 'cyan'}>EVA</Text>
-        {ctxPct !== undefined && m.contextTokens !== undefined ? (
+        {ctxPct !== undefined && m?.contextTokens !== undefined ? (
           <Text color={tone(ctxPct)}>ctx {bar(ctxPct)} {kilo(m.contextTokens)}/{kilo(m.contextLimit)}</Text>
         ) : null}
-        {m.fiveHour !== undefined ? (
+        {m?.fiveHour !== undefined ? (
           <Text color={tone(m.fiveHour.percent)}>5h {bar(m.fiveHour.percent)} {Math.round(m.fiveHour.percent)}% ↻{until(m.fiveHour.resetsAt, now)}</Text>
         ) : null}
-        {m.week !== undefined ? (
+        {m?.week !== undefined ? (
           <Text color={tone(m.week.percent)}>wk {bar(m.week.percent)} {Math.round(m.week.percent)}% ↻{until(m.week.resetsAt, now)}</Text>
         ) : null}
-        {m.cache !== undefined ? (
+        {m?.cache !== undefined ? (
           <Text color={warm ? 'green' : 'yellow'}>
             {warm
               ? `cache ● ${m.cache.expiresAt === undefined ? '' : cacheLeft(m.cache.expiresAt, now)}`

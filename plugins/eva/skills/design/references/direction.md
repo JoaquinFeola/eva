@@ -1,17 +1,17 @@
 # Choosing a look
 
-For when the project has no visual system yet. If it has one (tokens, a component library, existing screens), follow it and skip this file.
+For when the project has no visual system yet. If it has one (`.eva/design/design.md`, tokens, a component library, existing screens), follow it and skip this file.
 
 ## Start from the subject
-Answer these in one line each, in the spec or a short note, before picking any value:
+Answer these in one line each before picking any value:
 1. **Where is it used?** A phone in the street, a desk all day, a wall screen. This sets density, text size and light or dark.
 2. **What is the one thing to see first?** An amount, a name, a picture, a map. It gets the most size or the most contrast, and nothing else competes.
 3. **What does this trade already look like?** Receipts, tickets, lab sheets, menus, timetables, ledgers. Borrow its structure (how it aligns, rules, numbers, groups), never its texture: no fake paper.
 4. **Which two words would the owner use for it?** "Quick and serious" leads somewhere else than "warm and slow".
 
-Then write two directions of one line each that differ in structure, not only in color, and say which answer above each one comes from. The first idea is usually the one every product gets, so choose it only if it clearly fits better. Example for a ferry timetable: (a) the next departure fills the screen and the rest is a short list below; (b) the day as a vertical ruler, with now marked on it.
+Then write one line for each direction, three for a new project and two for a change of style. They differ in structure, not only in color, and each one says which answer above it comes from. The first idea is usually the one every product gets, so keep it only if it clearly fits. If the user is choosing, `drawing.md` says how to draw them; if the look is up to you, pick one. Example for a ferry timetable: (a) the next departure fills the screen and the rest is a short list below; (b) the day as a vertical ruler, with now marked on it.
 
-Make one bold decision from the chosen direction and keep the rest quiet. A screen where every choice is the safe one looks like every other screen.
+Make one bold decision in each direction and keep the rest quiet. A screen where every choice is the safe one looks like every other screen.
 
 ## The defaults to notice
 These are what comes out when nobody decides. Any of them is fine as a choice with a reason you can name, not as a starting point:
@@ -45,7 +45,7 @@ Test: swap the product name for another one. If the screen still fits, the direc
 - One corner radius for controls and one for surfaces. Square corners are also a choice.
 
 ## Write it as tokens
-Name by job, so a change happens in one place:
+Name by job, so a change happens in one place. The values live in the code; `design.md` says where they are and what each is for.
 
 ```css
 :root {

@@ -12,6 +12,10 @@ export const isCheckOwed = (watch: ScreenWatch) => watch.isWanted && watch.edits
 
 // Files that draw a web screen, by relative path. Plain scripts are left out: most of them are not one.
 export function isScreenFile(path: string): boolean {
+  // A drawn direction is one too: the user can ask to have it looked at.
+  if (/^\.eva\/design\/proposals\/.+\.html$/i.test(path)) {
+    return true
+  }
   if (/^([a-z]:|\/|\.\.|\.eva\/)/i.test(path) || /(^|\/)(__tests__|tests?|e2e|node_modules)\//i.test(path) || /\.(test|spec|stories)\.\w+$/i.test(path)) {
     return false
   }

@@ -135,6 +135,19 @@ test('the built site has both languages and no broken links', () => {
   }
 })
 
+test('every page has EVA, with all her faces and her script', () => {
+  const html = readFileSync(new URL('./page.html', import.meta.url), 'utf8')
+  const css = readFileSync(new URL('./style.css', import.meta.url), 'utf8')
+  const js = readFileSync(new URL('./assets/eva.js', import.meta.url), 'utf8')
+  assert.match(html, /<button class="eva"[^>]* hidden>/)
+  assert.match(html, /assets\/eva\.js" defer/)
+  for (const face of ['idle', 'happy', 'surprised', 'dizzy']) {
+    assert.ok(html.includes(`class="face ${face}"`), face)
+    assert.ok(css.includes(`.eva[data-face="${face}"] .${face}`), face)
+    assert.ok(js.includes(`'${face}'`), face)
+  }
+})
+
 test('Spanish changelogs match a version', () => {
   const dir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../changelog')
   for (const file of readdirSync(path.join(dir, 'es'))) assert.ok(existsSync(path.join(dir, file)), file)

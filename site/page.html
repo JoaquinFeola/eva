@@ -20,7 +20,7 @@
 <div class="wrap top-in">
 <a class="brand" href="{{home}}">EVA</a>
 <nav class="nav" aria-label="{{navLabel}}">{{nav}}</nav>
-<div class="langs">{{langs}}</div>
+<div class="langs"><button class="voice" type="button" data-on="{{voiceOn}}" data-off="{{voiceOff}}" hidden><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="cross" d="M16 9.5l5 5M21 9.5l-5 5"/></svg></button>{{langs}}</div>
 </div>
 </header>
 <main id="main" tabindex="-1">
@@ -29,14 +29,40 @@
 <footer class="foot">
 <img class="land" src="{{assets}}assets/hills-foot.svg" alt="" width="1600" height="260">
 <div class="wrap foot-in">
+<p class="sign"><img src="{{assets}}assets/eva.svg" alt="" width="64" height="76"><img src="{{assets}}assets/eva-name.svg" alt="EVA" width="157" height="48"></p>
 <p>EVA {{version}} · {{license}} · <a href="{{repo}}">GitHub</a> · {{builtWith}}</p>
 </div>
 </footer>
+<svg class="eva-thread" aria-hidden="true"><path/></svg>
+<p class="eva-say" role="status"></p>
+<button class="eva" type="button" data-face="idle" data-lines="{{voiceLines}}" aria-label="{{evaLabel}}" title="{{evaTitle}}" hidden>
+<svg viewBox="40 28 160 190" aria-hidden="true">
+<g class="ball"><path d="M120.0 70.0C106.7 41.5 76.3 37.7 78.2 58.6C80.1 75.7 104.8 77.6 120.0 70.0C133.3 41.5 163.7 37.7 161.8 58.6C159.9 75.7 135.2 77.6 120.0 70.0" fill="none" stroke="#ffd98a" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/><circle cx="120" cy="140" r="72" fill="#ffd98a"/><path d="M83.6 85.7L85.1 94.7L85.8 103.9L86.0 113.1L85.4 122.2L84.2 131.3L82.3 140.1L79.7 148.6L76.6 156.6L72.9 164.2L68.6 171.1L63.9 177.4L63.9 177.4" fill="none" stroke="#e0a94a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M70.1 94.7L70.8 103.9L71.0 113.1L70.4 122.2L69.2 131.3L67.3 140.1L64.7 148.6L61.6 156.6L57.9 164.2L57.9 164.2" fill="none" stroke="#e0a94a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M55.7 119.2L54.6 128.3L53.0 137.2L52.3 140.1" fill="none" stroke="#e0a94a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M89.7 198.4L98.1 194.0L107.1 190.2L116.5 187.1L126.4 184.7L136.6 183.1L147.0 182.2L157.5 182.0L167.9 182.7L171.4 183.1" fill="none" stroke="#e0a94a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M107.4 205.8L116.0 201.6L125.2 198.1L134.8 195.2L144.8 193.1L155.1 191.7L162.0 191.2" fill="none" stroke="#e0a94a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M171.4 97.7L163.0 96.6L154.7 95.0L146.6 92.6L139.0 89.7L131.8 86.2L125.1 82.1L119.1 77.5L113.7 72.4L113.7 72.4" fill="none" stroke="#e0a94a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g class="face idle"><g class="eyes"><ellipse cx="102" cy="138" rx="9" ry="14" fill="#0c1438"/><ellipse cx="146" cy="138" rx="9" ry="14" fill="#0c1438"/><circle cx="105" cy="132" r="3.5" fill="#f4ecd8"/><circle cx="149" cy="132" r="3.5" fill="#f4ecd8"/></g><path d="M117 156Q124 162 131 156" fill="none" stroke="#0c1438" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g class="face happy"><path d="M92 142Q102 128 112 142M136 142Q146 128 156 142M115 153Q124 164 133 153" fill="none" stroke="#0c1438" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
+<g class="face surprised"><g class="eyes"><ellipse cx="102" cy="136" rx="11" ry="15" fill="#0c1438"/><ellipse cx="146" cy="136" rx="11" ry="15" fill="#0c1438"/><circle cx="106" cy="130" r="4" fill="#f4ecd8"/><circle cx="150" cy="130" r="4" fill="#f4ecd8"/></g><ellipse cx="124" cy="162" rx="6" ry="7" fill="#0c1438"/></g>
+<g class="face dizzy"><path d="M102 138C107 133 110 141 102 144C92 145 91 130 102 127C113 126 118 136 114 145" fill="none" stroke="#0c1438" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M146 138C151 133 154 141 146 144C136 145 135 130 146 127C157 126 162 136 158 145" fill="none" stroke="#0c1438" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><path d="M111 162Q117 156 122 162T133 162" fill="none" stroke="#0c1438" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+</svg>
+</button>
+<script src="{{assets}}assets/eva.js" defer></script>
 </body>
 </html>
 </template>
 
 <template data-name="home">
+<div class="splash" aria-hidden="true">
+<img src="{{assets}}assets/eva.svg" alt="" width="128" height="152">
+<svg class="splash-name" viewBox="0 20 330 110"><path class="n1" pathLength="1" d="M20 98C44 96 72 86 72 66C72 56 64 51 56 51C42 51 34 66 34 82C34 100 46 111 60 111C80 111 92 82 100 60C103 52 109 52 111 60C114 76 118 94 124 107C126 112 131 112 133 107C141 92 147 74 151 60C153 53 160 54 169 59"/><path class="n2" pathLength="1" d="M214 64C208 55 199 51 190 51C172 51 161 67 161 84C161 100 171 111 184 111C200 111 212 94 215 56C213 84 212 111 230 111C254 111 268 92 270 56"/><path class="n3" pathLength="1" d="M270.0 54.0C258.5 29.4 232.3 26.1 233.9 44.2C235.6 58.9 256.9 60.6 270.0 54.0C281.5 29.4 307.7 26.1 306.1 44.2C304.4 58.9 283.1 60.6 270.0 54.0"/></svg>
+</div>
+<script>
+// Once per visit, before the first paint. Not with reduced motion, nor on a link to a section.
+try {
+  if (!location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches && !sessionStorage.getItem('eva-splash')) {
+    sessionStorage.setItem('eva-splash', '1')
+    document.documentElement.classList.add('splashing')
+  }
+} catch (e) {}
+</script>
 <section class="hero" aria-labelledby="hero-h">
 <div class="stage">
 <img class="stars" src="{{assets}}assets/stars.svg" alt="" width="1600" height="640">
@@ -143,6 +169,7 @@ claude plugin install eva@eva</code></pre>
 </div>
 </section>
 <script>
+function tell(what) { document.dispatchEvent(new CustomEvent('eva', { detail: what })) }
 document.querySelectorAll('.install').forEach(function (box) {
   if (!navigator.clipboard) return
   var button = box.querySelector('button')
@@ -150,8 +177,8 @@ document.querySelectorAll('.install').forEach(function (box) {
   button.hidden = false
   button.addEventListener('click', function () {
     navigator.clipboard.writeText(box.querySelector('code').textContent).then(
-      function () { button.textContent = button.dataset.done },
-      function () { button.textContent = button.dataset.failed }
+      function () { button.textContent = button.dataset.done; tell('copied') },
+      function () { button.textContent = button.dataset.failed; tell('failed') }
     ).then(function () { setTimeout(function () { button.textContent = label }, 2000) })
   })
 })
