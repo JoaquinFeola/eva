@@ -1,13 +1,13 @@
 # State · 2026-12-27
 
 ## Doing
-El arreglo que deja a EVA entera en el celular está publicado en eva.altamaquina.com (PR 5). La 2.1 de diseño y el personaje en Claude Code siguen sin commitear en `check-screen`.
+La 2.1.0 está lista en la rama `check-screen` (local, sin subir): diseño guardado, direcciones dibujadas y el personaje en Claude Code, con `main` ya traído, versión y novedades en los dos idiomas. Falta el OK del usuario para publicarla.
 
 ## Next steps
-- Ver el personaje dentro de Claude Code en una sesión nueva.
-- Traer `main` a `check-screen` y commitear la 2.1 y el personaje para la próxima versión del plugin, cuando el usuario lo diga.
+- Publicar: subir `check-screen`, abrir el PR y mergearlo. Al llegar a main sale el release v2.1.0 y se despliega el sitio.
+- Ver el personaje dentro de Claude Code en una sesión nueva (Claude no lo vio).
 - 2.1: sesión real y etapa 4, medición a ciegas. De la 2.0 quedan la prueba real, la medición, y Firefox y Safari.
-- Borrar la copia de trabajo y las ramas ya mergeadas.
+- Borrar la copia de trabajo y las ramas ya mergeadas (`release-2.0`, `site-eva`, `site-eva-phone`).
 
 ## Blockers
 Ninguno.
